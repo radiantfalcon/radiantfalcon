@@ -41,6 +41,6 @@ class ProfileTest(unittest.TestCase):
             self.assertIn('Empty', readme.read_text())
             self.assertIn('Rust', readme.read_text())
             self.assertNotIn('Python', readme.read_text())
-            self.assertFalse(Path('assets/repo-First-wide.svg').exists())
+            self.assertFalse(Path('assets/repo-First.svg').exists())
             for file in Path('assets').glob('*.svg'):
                 ElementTree.parse(file)

@@ -1,5 +1,9 @@
 """Regenerate the public profile with Python 3.10+."""
+import base64
+import struct
+import zlib
 import json
+from functools import cache
 import os
 import textwrap
 from html import escape
@@ -53,7 +57,7 @@ def collect():
 
 DEFS = """
 <defs>
-<pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="white"/></pattern>
+<pattern id="grid" width="6" height="6" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="4" height="4" fill="white"/></pattern>
 <mask id="pixels"><rect width="100%" height="100%" fill="url(#grid)"/></mask>
 <linearGradient id="glass" x2=".22" y2="1">
 <stop stop-color="#ffffff" stop-opacity=".22"/><stop offset=".19" stop-color="#c9baff" stop-opacity=".09"/>
@@ -66,9 +70,9 @@ text{font-family:Arial,Helvetica,sans-serif;fill:white}
 .m{font-family:'Courier New',monospace;font-weight:bold;letter-spacing:1px}
 @media(prefers-reduced-motion:no-preference){
 .float{animation:float 4s infinite ease-in-out}
-.wave{animation:wave 9s ease-in-out infinite alternate}
-@keyframes float{50%{transform:translateY(-9px)}}
-@keyframes wave{to{transform:translate(30px,-18px) scale(1.04)}}
+.wave{animation:wave 6.1s steps(119,end) infinite alternate}
+@keyframes float{50%{transform:translateY(-5px)}}
+@keyframes wave{to{transform:translateY(-OFFSETpx)}}
 }
 </style>"""
 
@@ -77,20 +81,55 @@ def label(x,y,s,size=18,bold=400,mono=False,anchor='start'):
     return f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{bold}" text-anchor="{anchor}" class="{"m" if mono else ""}">{escape(str(s))}</text>'
 
 
+@cache
+def frames():
+    # Indexed, unfiltered PNG. One pixel per cell sampled from the
+    # Violet Blocks preview at https://www.nesdesign.co/shaders/ascii-010
+    png = Path(__file__).with_name('violet.png').read_bytes()
+    pos, data = 8, bytearray()
+    while pos < len(png):
+        n, tag = struct.unpack_from('>I4s',png,pos)
+        payload = png[pos+8:pos+8+n]
+        if tag == b'PLTE':
+            palette = payload
+        if tag == b'IDAT':
+            data.extend(payload)
+        pos += n+12
+    rows = zlib.decompress(data)
+    assert len(rows)==134*72*120 and not any(rows[::134])
+    return palette,rows
+
+
+def chunk(tag,data):
+    return struct.pack('>I',len(data))+tag+data+struct.pack('>I',zlib.crc32(tag+data))
+
+
+@cache
+def animation(w,h,seed):
+    palette,rows = frames()
+    cols,lines = min(133,(w+5)//6), (h+5)//6
+    x = (seed*53)%(134-cols)
+    y = (seed*7)%(73-lines)
+    pixels = bytearray()
+    for frame in range(120):
+        for row in range(lines):
+            start = (frame*72+y+row)*134+x+1
+            pixels.append(0)
+            pixels.extend(rows[start:start+cols])
+    png = (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',cols,lines*120,8,3,0,0,0))
+           +chunk(b'PLTE',palette)+chunk(b'IDAT',zlib.compress(pixels))+chunk(b'IEND',b''))
+    uri = base64.b64encode(png).decode()
+    return (f'<image class="wave" width="{w}" height="{lines*720}" preserveAspectRatio="none" '
+            f'style="image-rendering:pixelated" href="data:image/png;base64,{uri}"/>',lines*6*119)
+
+
 def save(key,w,h,content,seed=0,radius=26):
-    # Overlapping diagonal ridges quantized through a stationary pixel grid.
-    ridges = ''
-    for i in range(4):
-        x = int(w * (i*.43-.42 + (seed%4)*.063))
-        ridges += f'<path d="M{x} {h+70} q-45 {-h*.8} {w*.21} {-h*.77} t{w*.19} {-h*.7}"/>'
-    field = '<g class="wave" fill="none" filter="url(#blur)">' + ''.join(
-        f'<g stroke="{color}" stroke-width="{size}">{ridges}</g>'
-        for color,size in [('#241248',115),('#5326ad',55),('#a375ff',23),('#fff',8)]) + '</g>'
+    field,offset = animation(w,h,seed)
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
-{DEFS}
+{DEFS.replace('OFFSET',str(offset))}
 <clipPath id="crop"><rect width="100%" height="100%" rx="{radius}"/></clipPath>
 <g clip-path="url(#crop)">
-<rect width="100%" height="100%" fill="#07050d"/>
+<rect width="100%" height="100%" fill="#07040e"/>
 <g mask="url(#pixels)">{field}</g>
 {content}</g></svg>'''
     (ART / (key+'.svg')).write_text(svg+'\n')
@@ -100,7 +139,7 @@ def glass(w,h,pad=14,r=26):
     box = f'x="{pad}" y="{pad}" width="{w-2*pad}" height="{h-2*pad}" rx="{r}"'
     return f'''<clipPath id="pane"><rect {box}/></clipPath>
 <g clip-path="url(#pane)">
-<rect width="100%" height="100%" fill="#090810" opacity=".83"/>
+<rect width="100%" height="100%" fill="#090810" opacity=".74"/>
 <path d="M{w*.52} {h+55} Q{w*.65} 0 {w} 8" stroke="#9771ff" stroke-width="90" fill="none" opacity=".19" filter="url(#blur)"/>
 <rect {box} fill="url(#glass)" stroke="white" stroke-opacity=".1" stroke-width="7"/></g>
 <rect {box} fill="none" stroke="url(#rim)" stroke-width="1.6"/>'''
@@ -117,15 +156,19 @@ PAD = """<g class="float" fill="white">
 
 
 def hero(mobile):
-    w,h = (420,350) if mobile else (900,290)
+    w,h = (390,222) if mobile else (846,204)
     x = w//2 if mobile else 48
     anchor = 'middle' if mobile else 'start'
-    content = '<rect width="100%" height="100%" fill="#030209" opacity=".42"/>'
-    content += f'<g transform="translate({"145 33" if mobile else "587 57"}) scale({.53 if mobile else 1})">{PAD}</g>'
-    y = 206 if mobile else 146
-    content += label(x,y,'Anubhav',69 if mobile else 100,900,False,anchor)
+    content = """<linearGradient id="shade"><stop stop-color="#07040e" stop-opacity=".58"/>
+    <stop offset=".46" stop-color="#07040e" stop-opacity=".38"/>
+    <stop offset="1" stop-color="#07040e" stop-opacity="0"/></linearGradient>"""
+    shade = '#07040e' if mobile else 'url(#shade)'
+    content += f'<rect width="100%" height="100%" fill="{shade}" opacity="{.46 if mobile else 1}"/>'
+    content += f'<g transform="translate({"155 23" if mobile else "615 55"}) scale({.31 if mobile else .55})">{PAD}</g>'
+    y = 126 if mobile else 94
+    content += label(x,y,'Anubhav',43 if mobile else 59,800,False,anchor)
     for i,line in enumerate(['Building random shit with AI.', 'Part time student and full time gamer.']):
-        content += label(x,y+44+i*31,line,20 if mobile else 24,600,False,anchor)
+        content += label(x,y+30+i*22,line,16 if mobile else 17,500,False,anchor)
     save('hero'+('-mobile' if mobile else ''),w,h,content)
 
 
@@ -147,35 +190,26 @@ def icon(key,x,y,scale=1):
 SHORT = {'A free and open-source music project to stream music with no ads, download playlists, and play in the background with synced lyrics. Available for Android (App/Termux) and Terminal  (Windows/Linux/macOS).': 'Ad-free music for Android and the terminal, with offline playlists and synced lyrics.', 'Desktop version of OpenTunes for Windows. Stream music with no ads, download playlists, and listen offline with synced lyrics.': 'Stream music on Windows, save playlists offline and follow synced lyrics.'}
 
 
-def card(mobile,index,date,name,r):
-    w,h = (420,254) if mobile else (900,216)
-    x = 32 if mobile else 44
-    body = glass(w,h)
-    title = name if len(name)<50 else name[:46]+'…'
-    if mobile and len(title)>22:
-        title = title[:21]+'…'
-    body += label(x,65,title,min(34,(w-100)/(.64*len(title))),700)
-    body += icon('arrow',w-x-24,42)
+def card(index,date,name,r):
+    w,h = 414,180
+    body = glass(w,h,9,20)
+    title = name if len(name)<=31 else name[:30]+'…'
+    body += label(27,47,title,min(22,490/len(title)),700)
+    body += icon('arrow',369,31,.69)
     desc = ('Fork · ' if r['fork'] else '') + (SHORT.get(r['description'], r['description']) or r['language'] or 'New repository')
-    lines = textwrap.wrap(desc,37 if mobile else 80,max_lines=3 if mobile else 2,placeholder='…')
-    for j,line in enumerate(lines):
-        body += label(x,99+24*j,line,17 if mobile else 19)
-    body += f'<path d="M{x} {h-76}H{w-x}" stroke="white" opacity=".22"/>'
-    for key,offset,stat in [('star',0,r['stargazers_count']),('fork',95 if mobile else 180,r['forks_count']),('clock',181 if mobile else 366,date or '—')]:
+    for j,line in enumerate(textwrap.wrap(desc,47,max_lines=3,placeholder='…')):
+        body += label(27,73+19*j,line,14)
+    body += '<path d="M27 124H387" stroke="white" opacity=".22"/>'
+    for key,x,stat in [('star',27,r['stargazers_count']),('fork',99,r['forks_count']),('clock',192,date or '—')]:
         value = str(stat)
-        if mobile and isinstance(stat,int) and stat>=1000:
-            value = f'{stat//1000}k'
         if key=='clock':
-            value = ('Last commit  ' if not mobile else '') + value
-        elif not mobile:
-            value += ' '+key+('s' if stat!=1 else '')
-        body += icon(key,x+offset,h-57,.85)+label(x+offset+28,h-40,value,16 if mobile else 18,600)
-    save('repo-'+name+('-small' if mobile else '-wide'),w,h,body,index)
+            value = 'Last commit  ' + value
+        body += icon(key,x,139,.63)+label(x+21,151,value,13,600)
+    save('repo-'+name,w,h,body,index%4,22)
 
 
-def picture(key,alt,card=False):
-    small,wide = ('-small','-wide') if card else ('-mobile','')
-    return f'<picture><source media="(max-width: 640px)" srcset="assets/{key}{small}.svg"><img width="100%" src="assets/{key}{wide}.svg" alt="{escape(alt)}"></picture>'
+def picture(key,alt):
+    return f'<picture><source media="(max-width: 640px)" srcset="assets/{key}-mobile.svg"><img width="100%" src="assets/{key}.svg" alt="{escape(alt)}"></picture>'
 
 
 def render(repos,languages):
@@ -189,18 +223,20 @@ def render(repos,languages):
     nav = []
     for title,url in [('Instagram','https://www.instagram.com/wdymanubhav/'),('Repositories',HOME+'?tab=repositories'),('Certifications','CERTIFICATIONS.md')]:
         save(title,190,56,glass(190,56,4,20)+icon(title,19,17,.9)+label(50,34,title,18,700),2,22)
-        nav.append(f'<a href="{url}"><img src="assets/{title}.svg" width="145" alt="{title}"></a>')
+        nav.append(f'<a href="{url}"><img src="assets/{title}.svg" width="121" alt="{title}"></a>')
     blocks.append('<p align="center">'+'\n'.join(nav)+'</p>')
+    cards = []
     for i,(date,name,r) in enumerate(repos):
-        for mobile in (False,True):
-            card(mobile,i,date,name,r)
+        card(i,date,name,r)
         alt = f"{name} — {r['description'] or ''} · {r['stargazers_count']} stars · {r['forks_count']} forks · Last commit {date or 'none'}"
-        blocks.append(f'<a href="{HOME}/{name}">'+picture('repo-'+name,alt,True)+'</a>')
+        cards.append(f'<a href="{HOME}/{name}"><img width="410" src="assets/repo-{name}.svg" alt="{escape(alt)}"></a>')
+    for start in range(0,len(cards),2):
+        blocks.append('<p align="center">'+'\n'.join(cards[start:start+2])+'</p>')
     badges = []
     for i,lang in enumerate(languages):
         w = 44+len(lang)*11
         save(f'lang-{i}',w,44,glass(w,44,3,15)+label(w//2,28,lang,17,700,False,'middle'),i,16)
-        badges.append(f'<img src="assets/lang-{i}.svg" alt="{escape(lang)}" height="30">')
+        badges.append(f'<img src="assets/lang-{i}.svg" alt="{escape(lang)}" height="25">')
     if badges:
         blocks.append('<p align="center">'+'\n'.join(badges)+'</p>')
     Path('README.md').write_text('\n\n'.join(blocks)+'\n')
