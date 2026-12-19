@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="216" viewBox="0 0 900 216">
+
+<defs>
+<pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="white"/></pattern>
+<mask id="pixels"><rect width="100%" height="100%" fill="url(#grid)"/></mask>
+<linearGradient id="glass" x2=".22" y2="1">
+<stop stop-color="#ffffff" stop-opacity=".22"/><stop offset=".19" stop-color="#c9baff" stop-opacity=".09"/>
+<stop offset=".68" stop-color="#786699" stop-opacity=".08"/><stop offset="1" stop-color="#e7dbff" stop-opacity=".17"/></linearGradient>
+<linearGradient id="rim" x2=".9" y2=".4"><stop stop-color="white"/><stop offset=".27" stop-color="#ffffff" stop-opacity=".25"/><stop offset=".62" stop-color="#ede7ff" stop-opacity=".65"/><stop offset=".88" stop-color="#ffffff" stop-opacity=".2"/><stop offset="1" stop-color="white"/></linearGradient>
+<filter id="blur" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:white}
+.m{font-family:'Courier New',monospace;font-weight:bold;letter-spacing:1px}
+@media(prefers-reduced-motion:no-preference){
+.float{animation:float 4s infinite ease-in-out}
+.wave{animation:wave 9s ease-in-out infinite alternate}
+@keyframes float{50%{transform:translateY(-9px)}}
+@keyframes wave{to{transform:translate(30px,-18px) scale(1.04)}}
+}
+</style>
+<clipPath id="crop"><rect width="100%" height="100%" rx="26"/></clipPath>
+<g clip-path="url(#crop)">
+<rect width="100%" height="100%" fill="#07050d"/>
+<g mask="url(#pixels)"><g class="wave" fill="none" filter="url(#blur)"><g stroke="#241248" stroke-width="115"><path d="M-378 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M9 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M396 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M783 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/></g><g stroke="#5326ad" stroke-width="55"><path d="M-378 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M9 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M396 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M783 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/></g><g stroke="#a375ff" stroke-width="23"><path d="M-378 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M9 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M396 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M783 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/></g><g stroke="#fff" stroke-width="8"><path d="M-378 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M9 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M396 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/><path d="M783 286 q-45 -172.8 189.0 -166.32 t171.0 -151.2"/></g></g></g>
+<clipPath id="pane"><rect x="14" y="14" width="872" height="188" rx="26"/></clipPath>
+<g clip-path="url(#pane)">
+<rect width="100%" height="100%" fill="#090810" opacity=".83"/>
+<path d="M468.0 271 Q585.0 0 900 8" stroke="#9771ff" stroke-width="90" fill="none" opacity=".19" filter="url(#blur)"/>
+<rect x="14" y="14" width="872" height="188" rx="26" fill="url(#glass)" stroke="white" stroke-opacity=".1" stroke-width="7"/></g>
+<rect x="14" y="14" width="872" height="188" rx="26" fill="none" stroke="url(#rim)" stroke-width="1.6"/><text x="44" y="65" font-size="34" font-weight="700" text-anchor="start" class="">OpenTunes-desktop</text><path transform="translate(832 42) scale(1)" d="M4 20L20 4M5 4h15v15" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="44" y="99" font-size="19" font-weight="400" text-anchor="start" class="">Stream music on Windows, save playlists offline and follow synced lyrics.</text><path d="M44 140H856" stroke="white" opacity=".22"/><path transform="translate(44 159) scale(0.85)" d="M12 2l3 6.5 7 1-5.1 5 .9 7-5.8-3.4-6 3.4 1-7-5-5 7-1z" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="72" y="176" font-size="18" font-weight="600" text-anchor="start" class="">3 stars</text><path transform="translate(224 159) scale(0.85)" d="M5 8v2q0 3 7 3t7-3V8M12 13v4M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M15 20a3 3 0 1 1-6 0 3 3 0 1 1 6 0" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="252" y="176" font-size="18" font-weight="600" text-anchor="start" class="">0 forks</text><path transform="translate(410 159) scale(0.85)" d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="438" y="176" font-size="18" font-weight="600" text-anchor="start" class="">Last commit  2026-12-13</text></g></svg>

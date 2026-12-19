@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="99" height="44" viewBox="0 0 99 44">
+
+<defs>
+<pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="white"/></pattern>
+<mask id="pixels"><rect width="100%" height="100%" fill="url(#grid)"/></mask>
+<linearGradient id="glass" x2=".22" y2="1">
+<stop stop-color="#ffffff" stop-opacity=".22"/><stop offset=".19" stop-color="#c9baff" stop-opacity=".09"/>
+<stop offset=".68" stop-color="#786699" stop-opacity=".08"/><stop offset="1" stop-color="#e7dbff" stop-opacity=".17"/></linearGradient>
+<linearGradient id="rim" x2=".9" y2=".4"><stop stop-color="white"/><stop offset=".27" stop-color="#ffffff" stop-opacity=".25"/><stop offset=".62" stop-color="#ede7ff" stop-opacity=".65"/><stop offset=".88" stop-color="#ffffff" stop-opacity=".2"/><stop offset="1" stop-color="white"/></linearGradient>
+<filter id="blur" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:white}
+.m{font-family:'Courier New',monospace;font-weight:bold;letter-spacing:1px}
+@media(prefers-reduced-motion:no-preference){
+.float{animation:float 4s infinite ease-in-out}
+.wave{animation:wave 9s ease-in-out infinite alternate}
+@keyframes float{50%{transform:translateY(-9px)}}
+@keyframes wave{to{transform:translate(30px,-18px) scale(1.04)}}
+}
+</style>
+<clipPath id="crop"><rect width="100%" height="100%" rx="16"/></clipPath>
+<g clip-path="url(#crop)">
+<rect width="100%" height="100%" fill="#07050d"/>
+<g mask="url(#pixels)"><g class="wave" fill="none" filter="url(#blur)"><g stroke="#241248" stroke-width="115"><path d="M-22 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M19 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M62 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M104 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/></g><g stroke="#5326ad" stroke-width="55"><path d="M-22 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M19 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M62 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M104 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/></g><g stroke="#a375ff" stroke-width="23"><path d="M-22 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M19 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M62 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M104 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/></g><g stroke="#fff" stroke-width="8"><path d="M-22 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M19 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M62 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/><path d="M104 114 q-45 -35.2 20.79 -33.88 t18.81 -30.799999999999997"/></g></g></g>
+<clipPath id="pane"><rect x="3" y="3" width="93" height="38" rx="15"/></clipPath>
+<g clip-path="url(#pane)">
+<rect width="100%" height="100%" fill="#090810" opacity=".83"/>
+<path d="M51.480000000000004 99 Q64.35000000000001 0 99 8" stroke="#9771ff" stroke-width="90" fill="none" opacity=".19" filter="url(#blur)"/>
+<rect x="3" y="3" width="93" height="38" rx="15" fill="url(#glass)" stroke="white" stroke-opacity=".1" stroke-width="7"/></g>
+<rect x="3" y="3" width="93" height="38" rx="15" fill="none" stroke="url(#rim)" stroke-width="1.6"/><text x="49" y="28" font-size="17" font-weight="700" text-anchor="middle" class="">Shell</text></g></svg>

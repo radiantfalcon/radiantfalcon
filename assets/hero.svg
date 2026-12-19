@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="290" viewBox="0 0 900 290">
+
+<defs>
+<pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="white"/></pattern>
+<mask id="pixels"><rect width="100%" height="100%" fill="url(#grid)"/></mask>
+<linearGradient id="glass" x2=".22" y2="1">
+<stop stop-color="#ffffff" stop-opacity=".22"/><stop offset=".19" stop-color="#c9baff" stop-opacity=".09"/>
+<stop offset=".68" stop-color="#786699" stop-opacity=".08"/><stop offset="1" stop-color="#e7dbff" stop-opacity=".17"/></linearGradient>
+<linearGradient id="rim" x2=".9" y2=".4"><stop stop-color="white"/><stop offset=".27" stop-color="#ffffff" stop-opacity=".25"/><stop offset=".62" stop-color="#ede7ff" stop-opacity=".65"/><stop offset=".88" stop-color="#ffffff" stop-opacity=".2"/><stop offset="1" stop-color="white"/></linearGradient>
+<filter id="blur" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:white}
+.m{font-family:'Courier New',monospace;font-weight:bold;letter-spacing:1px}
+@media(prefers-reduced-motion:no-preference){
+.float{animation:float 4s infinite ease-in-out}
+.wave{animation:wave 9s ease-in-out infinite alternate}
+@keyframes float{50%{transform:translateY(-9px)}}
+@keyframes wave{to{transform:translate(30px,-18px) scale(1.04)}}
+}
+</style>
+<clipPath id="crop"><rect width="100%" height="100%" rx="26"/></clipPath>
+<g clip-path="url(#crop)">
+<rect width="100%" height="100%" fill="#07050d"/>
+<g mask="url(#pixels)"><g class="wave" fill="none" filter="url(#blur)"><g stroke="#241248" stroke-width="115"><path d="M-378 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M9 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M396 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M783 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/></g><g stroke="#5326ad" stroke-width="55"><path d="M-378 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M9 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M396 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M783 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/></g><g stroke="#a375ff" stroke-width="23"><path d="M-378 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M9 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M396 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M783 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/></g><g stroke="#fff" stroke-width="8"><path d="M-378 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M9 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M396 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/><path d="M783 360 q-45 -232.0 189.0 -223.3 t171.0 -203.0"/></g></g></g>
+<rect width="100%" height="100%" fill="#030209" opacity=".42"/><g transform="translate(587 57) scale(1)"><g class="float" fill="white">
+<path d="M15 30h20V10h65v14h46V10h65v20h20v40h10v45h10v50h-15v14h-42v-14h-15v-16h-15v-15H82v15H67v16H52v14H10v-14H-5v-50H5V70h10z" stroke="#0a0716" stroke-width="9"/>
+<path fill="#b19aff" d="M0 133h10v20h32v-15h15v-15h15v-10h102v10h15v15h15v15h32v-20h10v29h-15v12h-34v-14h-15v-16h-15v-15H79v15H64v16H49v14H15v-12H0z"/>
+<path fill="#100d1a" d="M49 43h19v20h20v19H68v20H49V82H29V63h20zM103 91h15v8h-15zM128 91h15v8h-15zM171 75h21v21h-21z"/>
+<path fill="#7541ed" d="M196 48h21v21h-21z"/>
+<path d="M-14 11h8v10H4v8H-6v10h-8V29h-10v-8h10zM247 -9h8V1h10v8h-10v10h-8V9h-10V1h10z"/>
+</g></g><text x="48" y="146" font-size="100" font-weight="900" text-anchor="start" class="">Anubhav</text><text x="48" y="190" font-size="24" font-weight="600" text-anchor="start" class="">Building random shit with AI.</text><text x="48" y="221" font-size="24" font-weight="600" text-anchor="start" class="">Part time student and full time gamer.</text></g></svg>

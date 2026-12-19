@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="190" height="56" viewBox="0 0 190 56">
+
+<defs>
+<pattern id="grid" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="white"/></pattern>
+<mask id="pixels"><rect width="100%" height="100%" fill="url(#grid)"/></mask>
+<linearGradient id="glass" x2=".22" y2="1">
+<stop stop-color="#ffffff" stop-opacity=".22"/><stop offset=".19" stop-color="#c9baff" stop-opacity=".09"/>
+<stop offset=".68" stop-color="#786699" stop-opacity=".08"/><stop offset="1" stop-color="#e7dbff" stop-opacity=".17"/></linearGradient>
+<linearGradient id="rim" x2=".9" y2=".4"><stop stop-color="white"/><stop offset=".27" stop-color="#ffffff" stop-opacity=".25"/><stop offset=".62" stop-color="#ede7ff" stop-opacity=".65"/><stop offset=".88" stop-color="#ffffff" stop-opacity=".2"/><stop offset="1" stop-color="white"/></linearGradient>
+<filter id="blur" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:white}
+.m{font-family:'Courier New',monospace;font-weight:bold;letter-spacing:1px}
+@media(prefers-reduced-motion:no-preference){
+.float{animation:float 4s infinite ease-in-out}
+.wave{animation:wave 9s ease-in-out infinite alternate}
+@keyframes float{50%{transform:translateY(-9px)}}
+@keyframes wave{to{transform:translate(30px,-18px) scale(1.04)}}
+}
+</style>
+<clipPath id="crop"><rect width="100%" height="100%" rx="22"/></clipPath>
+<g clip-path="url(#crop)">
+<rect width="100%" height="100%" fill="#07050d"/>
+<g mask="url(#pixels)"><g class="wave" fill="none" filter="url(#blur)"><g stroke="#241248" stroke-width="115"><path d="M-55 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M25 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M107 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M189 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/></g><g stroke="#5326ad" stroke-width="55"><path d="M-55 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M25 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M107 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M189 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/></g><g stroke="#a375ff" stroke-width="23"><path d="M-55 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M25 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M107 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M189 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/></g><g stroke="#fff" stroke-width="8"><path d="M-55 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M25 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M107 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/><path d="M189 126 q-45 -44.800000000000004 39.9 -43.120000000000005 t36.1 -39.199999999999996"/></g></g></g>
+<clipPath id="pane"><rect x="4" y="4" width="182" height="48" rx="20"/></clipPath>
+<g clip-path="url(#pane)">
+<rect width="100%" height="100%" fill="#090810" opacity=".83"/>
+<path d="M98.8 111 Q123.5 0 190 8" stroke="#9771ff" stroke-width="90" fill="none" opacity=".19" filter="url(#blur)"/>
+<rect x="4" y="4" width="182" height="48" rx="20" fill="url(#glass)" stroke="white" stroke-opacity=".1" stroke-width="7"/></g>
+<rect x="4" y="4" width="182" height="48" rx="20" fill="none" stroke="url(#rim)" stroke-width="1.6"/><path transform="translate(19 17) scale(0.9)" d="M8 2h8q6 0 6 6v8q0 6-6 6H8q-6 0-6-6V8q0-6 6-6M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17.5 6.5h.2" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="50" y="34" font-size="18" font-weight="700" text-anchor="start" class="">Instagram</text></g></svg>
