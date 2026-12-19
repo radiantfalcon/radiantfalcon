@@ -7,8 +7,6 @@
 <p align="center"><a href="https://github.com/radiantfalcon/OpenTunes-desktop"><img width="410" src="assets/repo-OpenTunes-desktop.svg" alt="OpenTunes-desktop — Desktop version of OpenTunes for Windows. Stream music with no ads, download playlists, and listen offline with synced lyrics. · 3 stars · 0 forks · Last commit 2026-12-13"></a>
 <a href="https://github.com/radiantfalcon/OpenTunes"><img width="410" src="assets/repo-OpenTunes.svg" alt="OpenTunes — A free and open-source music project to stream music with no ads, download playlists, and play in the background with synced lyrics. Available for Android (App/Termux) and Terminal  (Windows/Linux/macOS). · 3 stars · 0 forks · Last commit 2026-12-13"></a></p>
 
-<p align="center"><a href="https://github.com/radiantfalcon/random"><img width="410" src="assets/repo-random.svg" alt="random —  · 0 stars · 0 forks · Last commit none"></a></p>
-
 <p align="center"><img src="assets/lang-0.svg" alt="Rust" height="25">
 <img src="assets/lang-1.svg" alt="Kotlin" height="25">
 <img src="assets/lang-2.svg" alt="Python" height="25">
