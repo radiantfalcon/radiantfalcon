@@ -174,7 +174,7 @@ def hero(mobile,count):
     content += f'<rect x="0" y="{h-52}" width="100%" height="52" fill="#090612" opacity=".92"/>'
     content += label(22 if mobile else 32,h-17,'Projects',20,700)
     content += label(w-(22 if mobile else 32),h-17,f'{count:02} REPOS',12,600,True,'end')
-    save('hero'+('-mobile' if mobile else ''),w,h,content)
+    save('hero-header'+('-mobile' if mobile else ''),w,h,content)
 
 
 ICONS = {
@@ -240,7 +240,7 @@ def navigation(title,mobile,width):
 
     else:
         content += label(w//2,31,title,15,600,False,'middle')
-    save(title+('-mobile' if mobile else ''),w,h,content,2)
+    save('nav-'+title+('-mobile' if mobile else ''),w,h,content,2)
 
 
 def footer(languages,mobile):
@@ -270,10 +270,10 @@ def render(repos,languages):
                             ('Certifications','CERTIFICATIONS.md',33)]:
         for mobile in (False,True):
             navigation(title,mobile,width)
-        blocks.append(f'<a href="{url}">'+picture(title,title,width)+'</a>')
+        blocks.append(f'<a href="{url}">'+picture('nav-'+title,title,width)+'</a>')
     for mobile in (False,True):
         hero(mobile,len(repos))
-    blocks.append(picture('hero','Anubhav — '+BIO+' Projects'))
+    blocks.append(picture('hero-header','Anubhav — '+BIO+' Projects'))
     for i,(date,name,r) in enumerate(repos):
         for mobile in (False,True):
             card(i,date,name,r,mobile)
