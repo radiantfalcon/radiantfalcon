@@ -13,20 +13,9 @@
 text{font-family:Arial,Helvetica,sans-serif;fill:white}
 .m{font-family:'Courier New',monospace;font-weight:bold;letter-spacing:1px}
 @media(prefers-reduced-motion:no-preference){
-.float{animation:float 2.5s infinite ease-in-out}
-.beat{animation:beat 2s infinite}
-@keyframes beat{0%,38%,60%,100%{transform:translateY(0)}45%,53%{transform:translateY(-4px)}}
-.glint{animation:glint 5.5s infinite ease-in-out}
-@keyframes glint{0%,66%{transform:translateX(-170px)}100%{transform:translateX(460px)}}
-.run{animation:run 9s linear infinite}
-
-.hop{animation:hop 1.5s infinite}
-@keyframes hop{0%,42%,100%{transform:translateY(0)}67%{transform:translateY(-13px)}}
-.twinkle{animation:twinkle 1.8s ease-in-out infinite}
-@keyframes twinkle{50%{opacity:.32}}
-
+.float{animation:float 4s infinite ease-in-out}
 .wave{animation:wave 6.1s steps(119,end) infinite alternate}
-@keyframes float{50%{transform:translateY(-9px)}}
+@keyframes float{50%{transform:translateY(-5px)}}
 @keyframes wave{to{transform:translateY(-9282px)}}
 }
 </style>
