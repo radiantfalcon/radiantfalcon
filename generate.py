@@ -1,6 +1,7 @@
 """Regenerate the public profile with Python 3.10+."""
 import base64
 import math
+import random
 import struct
 import zlib
 import json
@@ -291,7 +292,76 @@ def sparkle(x,y,r,i):
             f'transform="translate({x} {y}) scale({r})" fill="{color}" d="{shape}"/>')
 
 
-def sky(mobile):
+ASTRONAUT = (
+    '.....wwwww.....','....wwllllw....','...wwdddddpl...','...wlwldddpl...',
+    '...wldddvvpl...','...wlvvvvppl.ww','....wwwwlll.wwl','..pppwwwwwlwwl.',
+    '..pwwllppwlpl..','.wwllwlddwl....','.ll.lwwwwwl....','....lvvvvvl....',
+    '....wwl.lww....','...wwl...lww...','...lll...lll...',
+)
+UFO = (
+    '......lllll......','.....lwwpvvv.....','....lwwppvvvd....',
+    '....lppppvvvd....','..lllwwwwwwwlll..','.wwpppppppppppww.',
+    'pppwppppwppppwppp','.vvvvvvvvvvvvvvv.','...ddddddddddd...',
+    '......llwll......','.....v..p..v.....','....p...v...p....',
+)
+SATELLITE = (
+    'pppp.......pppp','lvvl..www..lvvl','pppp.lwwpl.pppp',
+    'lvvlwlppplwlvvl','pppp.lvddl.pppp','lvvl..lll..lvvl',
+    'pppp...l...pppp','.....wwwww.....','......lpl......','.......p.......',
+)
+MOON = (
+    '...lllll...','..wwwwwll..','.wwppwwlll.','lwwppwwwllp',
+    'lwwwwwllvlp','llwwwllvvpp','llwwlllplpp','plvllplpppv',
+    '.ppplpppvv.','..ppppvvv..','...vvvvv...',
+)
+ALIEN = (
+    '..p.......p..','...l.....l...','..llwwwwwll..','.lwwwwwwwwwl.',
+    'lwwddwwwddwwl','lwwddwwwddwwl','lwwwwwwwwwwwl','plwwdddddwwlp',
+    'plllllllllllp','p.p.......p.p','...pp...pp...',
+)
+ROVER = (
+    '....w.......','....l..wwww.','....l..lvvl.','..wwwwwwll..',
+    '.llpppllllw.','vvvvvvvvvvvv','.ldl....ldl.','.ppp....ppp.',
+)
+VISITORS = (ASTRONAUT,UFO,SATELLITE,MOON,ALIEN)
+
+
+def visitor(rows,x,y,size,angle=0,delay=0):
+    return (f'<g transform="translate({x} {y})"><g class="drift" style="animation-delay:-{delay}s">'
+            f'<g transform="rotate({angle}) scale({size}) translate({-len(rows[0])/2} {-len(rows)/2})">'
+            +sprite(rows)+'</g></g></g>')
+
+
+def stardust(rng,boxes):
+    # Keep every particle inside a text-free region; vary timing independently.
+    stars = []
+    for x,y,width,height,count in boxes:
+        for i in range(count):
+            px = x+(i+rng.random())*width/count
+            py = rng.uniform(y,y+height)
+            star = sparkle(round(px),round(py),rng.choice([.7,1,1,1.4,3,4]),rng.randrange(99))
+            stars.append(star.replace('animation-delay:',f'animation-duration:{rng.uniform(2,6):.2f}s;animation-delay:'))
+    return ''.join(stars)
+
+
+def lunar_surface(w,y,rng):
+    # A stepped horizon and craters below the language labels.
+    points = []
+    for x in range(0,w+6,6):
+        height = round(2*math.sin(x/54)+math.sin(x/20)+rng.uniform(-.6,.6))
+        if 42 <= x <= 78 or abs(x-(w-54)) <= 8:
+            height = 0
+        points.append(f'H{x}V{y+height*2}')
+    result = (f'<path d="M0 {y}'+''.join(points)+f'V{y+22}H0Z" fill="#291456" stroke="#996ef8" stroke-width="1.4"/>')
+    for _ in range(w//22):
+        result += f'<rect x="{rng.randrange(w)}" y="{y+rng.randrange(6,17)}" width="{rng.randrange(3,13)}" height="2" fill="#100a23"/>'
+    result += f'<g transform="translate(50 {y-16}) scale(2)">{sprite(ROVER)}</g>'
+    result += f'<path d="M{w-54} {y+2}v-27" stroke="#eee4ff" stroke-width="2"/><path d="M{w-53} {y-25}h17v10h-17Z" fill="#ad75ff"/>'
+    result += sparkle(w-45,y-20,4,6)
+    return result
+
+
+def sky(mobile,rng):
     px,py,size = (62,56,1.8) if mobile else (539,120,3.1)
     rx,ry = (320,49) if mobile else (435,66)
     stars = ([(22,87,4),(39,22,1),(104,39,6),(114,75,1),(244,88,3),(277,27,1),
@@ -300,7 +370,7 @@ def sky(mobile):
              [(22,57,2),(93,22,5),(176,31,1),(279,21,2),(338,43,7),(393,104,1),
               (418,171,6),(470,131,2),(502,33,5),(551,62,1),(581,171,4),(634,23,1),
               (672,185,6),(751,33,4),(810,103,7),(786,170,1),(322,185,1),(56,181,1)])
-    body = ''.join(sparkle(x,y,r,i) for i,(x,y,r) in enumerate(stars))
+    body = ''.join(sparkle(x+rng.randint(-5,5),y+rng.randint(-4,4),r,i) for i,(x,y,r) in enumerate(stars))
     body += f"""<g transform="translate({px} {py}) scale({size})">
 <g transform="rotate(-20)"><ellipse rx="12" ry="2.5" fill="none" stroke="#ad83ff" stroke-width="1"/></g>
 <g transform="translate(-7.5 -7.5)">{sprite(PLANET)}</g>
@@ -321,7 +391,7 @@ def orbit(mobile,h):
             f'<g transform="translate({left+18} {y})"><g class="flight"><g class="turn">{rocket(0,0,1.45,90)}</g></g></g>')
 
 
-def hero(mobile,count):
+def hero(mobile,count,seed):
     w,h = (390,272) if mobile else (846,260)
     x = w//2 if mobile else 48
     anchor = 'middle' if mobile else 'start'
@@ -331,7 +401,7 @@ def hero(mobile,count):
     shade = '#07040e' if mobile else 'url(#shade)'
     content += f'<rect width="100%" height="100%" fill="{shade}" opacity="{.46 if mobile else 1}"/>'
     content += f'<g transform="translate({"155 23" if mobile else "615 55"}) scale({.31 if mobile else .55})">{PAD}</g>'
-    content += sky(mobile)
+    content += sky(mobile,random.Random(seed))
     y = 126 if mobile else 94
     content += label(x,y,'Anubhav',43 if mobile else 59,800,False,anchor)
     for i,line in enumerate(['Building random shit with AI.', 'Part time student and full time gamer.']):
@@ -340,7 +410,7 @@ def hero(mobile,count):
     content += label(22 if mobile else 32,h-17,'Projects',20,700)
     content += label(w-(22 if mobile else 32),h-17,f'{count:02} REPOS',12,600,True,'end')
     content += orbit(mobile,h)
-    save('hero-cosmos'+('-mobile' if mobile else ''),w,h,content)
+    save('hero-stellar'+('-mobile' if mobile else ''),w,h,content)
 
 
 ICONS = {
@@ -361,14 +431,20 @@ def icon(key,x,y,scale=1):
 SHORT = {'A free and open-source music project to stream music with no ads, download playlists, and play in the background with synced lyrics. Available for Android (App/Termux) and Terminal  (Windows/Linux/macOS).': 'Ad-free music for Android and the terminal, with offline playlists and synced lyrics.', 'Desktop version of OpenTunes for Windows. Stream music with no ads, download playlists, and listen offline with synced lyrics.': 'Stream music on Windows, save playlists offline and follow synced lyrics.'}
 
 
-def card(index,date,name,r,mobile):
+def card(index,date,name,r,mobile,art):
     w,h = (195,214) if mobile else (423,188)
-    body = glass(w,h,8,18 if mobile else 24)
+    rng = random.Random(name+date)
+    body = glass(w,h,8,18 if mobile else 24) + SKY_STYLE.replace("TRAVEL","0")
+    body += visitor(art,146 if mobile else 355,54 if mobile else 85,
+                    1.38 if mobile else 2.65,rng.randint(-15,15),rng.randrange(5))
+    boxes = ([(20,13,143,4,6),(19,134,148,4,5),(127,157,43,13,3)]
+             if mobile else [(22,15,368,6,13),(311,48,16,64,4),(389,60,12,60,3),(34,119,336,6,10)])
+    body += stardust(rng,boxes)
     desc = ('Fork · ' if r['fork'] else '') + (SHORT.get(r['description'], r['description']) or r['language'] or 'New repository')
     if mobile:
         if r['description'] in SHORT and not r['fork']:
             desc = desc.replace('Ad-free music for Android and the terminal, with offline playlists and synced lyrics.', 'Ad-free music with synced lyrics on Android and in the terminal.')
-        for j,line in enumerate(textwrap.wrap(name,14,max_lines=2,placeholder='…')):
+        for j,line in enumerate(textwrap.wrap(name,12,max_lines=2,placeholder='…')):
             body += label(20,36+j*19,line,16,700)
         body += icon('arrow',157,24,.6)
         for j,line in enumerate(textwrap.wrap(desc,22,max_lines=4,placeholder='…')):
@@ -379,7 +455,7 @@ def card(index,date,name,r,mobile):
         title = name if len(name)<=31 else name[:30]+'…'
         body += label(27,46,title,min(21,490/len(title)),700)
         body += icon('arrow',377,30,.69)
-        for j,line in enumerate(textwrap.wrap(desc,47,max_lines=3,placeholder='…')):
+        for j,line in enumerate(textwrap.wrap(desc,36,max_lines=3,placeholder='…')):
             body += label(27,75+19*j,line,15)
         body += '<path d="M27 130H396" stroke="white" opacity=".22"/>'
         stats = [(27,157),(99,157),(193,157)]
@@ -387,7 +463,7 @@ def card(index,date,name,r,mobile):
     for key,(x,y),stat in zip(('star','fork','clock'),stats,values):
         value = ('Last commit  ' if key=='clock' and not mobile else '')+str(stat)
         body += icon(key,x,y-12,.63)+label(x+21,y,value,14 if mobile else 13,600)
-    save('repo-lens-'+('compact-' if mobile else 'wide-')+name,w,h,body,index%4)
+    save('repo-stellar-'+('compact-' if mobile else 'wide-')+name,w,h,body,index%4)
 
 
 def picture(key,alt,width=100,suffix='-mobile',compact=None):
@@ -396,9 +472,17 @@ def picture(key,alt,width=100,suffix='-mobile',compact=None):
             f'<img align="top" width="{width}%" src="assets/{key}.svg" alt="{escape(alt)}"></picture>')
 
 
-def navigation(title,mobile,width):
+def navigation(title,mobile,width,seed):
     w,h = (width*4,52) if mobile else (width*9,58)
     content = f'<path d="M0 {h-1}H{w}" stroke="#443455"/>'
+    rng = random.Random(seed+title)
+    content += SKY_STYLE.replace("TRAVEL","0")
+    if mobile:
+        content += stardust(rng,[(7,6,w-14,5,4),(6,40,w-12,6,4)])
+    else:
+        content += stardust(rng,[(10,10,46,37,5),(w-58,10,48,37,5)])
+        obj = {'Instagram':MOON, 'Repositories':UFO, 'Certifications':ALIEN}[title]
+        content += visitor(obj,39 if title!='Repositories' else w-38,33,1.5,rng.randint(-20,10),rng.randrange(5))
     if not mobile:
         x = w//2 - len(title)*4 - 13
         content += icon(title,x,20,.75)
@@ -406,10 +490,11 @@ def navigation(title,mobile,width):
 
     else:
         content += label(w//2,31,title,15,600,False,'middle')
-    save('nav-'+title+('-mobile' if mobile else ''),w,h,content,2)
+    save('nav-stellar-'+title+('-mobile' if mobile else ''),w,h,content,2)
 
 
-def footer(languages,mobile):
+def footer(languages,mobile,seed):
+    rng = random.Random(seed+"footer")
     w = 390 if mobile else 846
     margin = 20 if mobile else 32
     x,y = (margin,72) if mobile else (185,48)
@@ -426,10 +511,14 @@ def footer(languages,mobile):
     if mobile or x < w-182:
         ox,oy = (w-158,31) if mobile else (w-178,44)
         points = [(0,0),(29,-8),(52,4),(76,3),(96,14),(125,-4),(103,-10),(76,3)]
+        points = [(a,b+rng.randint(-3,3)) for a,b in points[:-1]]
+        points.append(points[3])
         line = ' '.join(f'{ox+dx},{oy+dy}' for dx,dy in points)
         content += f'<polyline points="{line}" stroke="#a992fa" opacity=".58" fill="none"/>'
         content += ''.join(sparkle(ox+dx,oy+dy,4 if i%2 else 2,i) for i,(dx,dy) in enumerate(points[:-1]))
-    save('footer-cosmos'+('-mobile' if mobile else ''),w,y+28,content,3)
+    content += stardust(rng,[(12,y+9,w-24,16,w//36)])
+    content += lunar_surface(w,y+40,rng)
+    save('footer-lunar'+('-mobile' if mobile else ''),w,y+60,content,3)
 
 
 def render(repos,languages):
@@ -437,31 +526,38 @@ def render(repos,languages):
     for pattern in ('repo-*.svg', 'lang-*.svg','footer*.svg'):
         for file in ART.glob(pattern):
             file.unlink()
+    # Re-roll when projects change, never on a timer alone.
+    seed = repr([(name,date) for date,name,_ in repos])
+    rng = random.Random(seed)
+    visitors = list(VISITORS)
+    rng.shuffle(visitors)
     blocks = []
     for title,url,width in [('Instagram','https://www.instagram.com/wdymanubhav/',33),
                             ('Repositories',HOME+'?tab=repositories',34),
                             ('Certifications','CERTIFICATIONS.md',33)]:
         for mobile in (False,True):
-            navigation(title,mobile,width)
-        blocks.append(f'<a href="{url}">'+picture('nav-'+title,title,width)+'</a>')
+            navigation(title,mobile,width,seed)
+        blocks.append(f'<a href="{url}">'+picture('nav-stellar-'+title,title,width)+'</a>')
     for mobile in (False,True):
-        hero(mobile,len(repos))
-    blocks.append(picture('hero-cosmos','Anubhav — '+BIO+' Projects'))
+        hero(mobile,len(repos),seed)
+    blocks.append(picture('hero-stellar','Anubhav — '+BIO+' Projects'))
     for i,(date,name,r) in enumerate(repos):
         for mobile in (False,True):
-            card(i,date,name,r,mobile)
+            card(i,date,name,r,mobile,visitors[i%len(visitors)])
         alt = f"{name} — {r['description'] or ''} · {r['stargazers_count']} stars · {r['forks_count']} forks · Last commit {date or 'none'}"
-        blocks.append(f'<a href="{HOME}/{name}">'+picture('repo-lens-wide-'+name,alt,50,compact='repo-lens-compact-'+name)+'</a>')
+        blocks.append(f'<a href="{HOME}/{name}">'+picture('repo-stellar-wide-'+name,alt,50,compact='repo-stellar-compact-'+name)+'</a>')
     if len(repos)%2:
         for mobile in (False,True):
             w,h = (195,214) if mobile else (423,188)
             save('repo-more'+('-compact' if mobile else ''),w,h,
-                 label(w//2,h//2,'All repositories ↗',16,600,False,'middle'),len(repos)%4)
+                 SKY_STYLE.replace('TRAVEL','0') + visitor(ALIEN,w//2,h//2-23,2) +
+                 stardust(random.Random(seed),[(15,18,w-30,28,10),(15,h-36,w-30,18,9)]) +
+                 label(w//2,h//2+25,'All repositories ↗',16,600,False,'middle'),len(repos)%4)
         blocks.append(f'<a href="{HOME}?tab=repositories">'+picture('repo-more','All repositories',50,'-compact')+'</a>')
     if languages:
         for mobile in (False,True):
-            footer(languages,mobile)
-        blocks.append(picture('footer-cosmos','Languages — '+', '.join(languages)))
+            footer(languages,mobile,seed)
+        blocks.append(picture('footer-lunar','Languages — '+', '.join(languages)))
     # Adjacent inline images must not have whitespace between them.
     Path('README.md').write_text('<p align="center">'+''.join(blocks)+'</p>\n')
 
