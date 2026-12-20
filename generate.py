@@ -1,5 +1,6 @@
 """Regenerate the public profile with Python 3.10+."""
 import base64
+import math
 import struct
 import zlib
 import json
@@ -59,11 +60,6 @@ DEFS = """
 <defs>
 <pattern id="grid" width="6" height="6" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="4" height="4" fill="white"/></pattern>
 <mask id="pixels"><rect width="100%" height="100%" fill="url(#grid)"/></mask>
-<linearGradient id="glass" x2=".22" y2="1">
-<stop stop-color="#ffffff" stop-opacity=".22"/><stop offset=".19" stop-color="#c9baff" stop-opacity=".09"/>
-<stop offset=".68" stop-color="#786699" stop-opacity=".08"/><stop offset="1" stop-color="#e7dbff" stop-opacity=".17"/></linearGradient>
-<linearGradient id="rim" x2=".9" y2=".4"><stop stop-color="white"/><stop offset=".27" stop-color="#ffffff" stop-opacity=".25"/><stop offset=".62" stop-color="#ede7ff" stop-opacity=".65"/><stop offset=".88" stop-color="#ffffff" stop-opacity=".2"/><stop offset="1" stop-color="white"/></linearGradient>
-<filter id="blur" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
 </defs>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;fill:white}
@@ -135,36 +131,78 @@ def save(key,w,h,content,seed=0,radius=0):
     paired = key.startswith('repo-')
     field,offset = animation(w,h,seed,paired)
     defs = DEFS.replace('OFFSET',str(offset))
+    layer = f'<g mask="url(#pixels)">{field}</g>'
+    if paired and 'id="lens"' in content:
+        layer = f'<g filter="url(#lens)">{layer}</g>'
     if paired:
         # Preserve the grid phase across the two independently clickable images.
         if seed%2:
             defs = defs.replace('id="grid"', 'id="grid" x="-3"')
         defs += '<style>text{text-shadow:0 1px 3px #07040e,0 0 5px #07040e}</style>'
     elif not key.startswith('hero'):
-        field = '<g opacity=".17">'+field+'</g>'
+        layer = f'<g mask="url(#pixels)"><g opacity=".17">{field}</g></g>'
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
 {defs}
 <clipPath id="crop"><rect width="100%" height="100%" rx="{radius}"/></clipPath>
 <g clip-path="url(#crop)">
 <rect width="100%" height="100%" fill="#07040e"/>
-<g mask="url(#pixels)">{field}</g>
+{layer}
 {content}</g></svg>'''
     (ART / (key+'.svg')).write_text(svg+'\n')
 
 
-def glass(w,h,pad=14,r=26):
+@cache
+def lens_map(w,h,pad,r):
+    """Encode the rounded lens surface normal in the red and green channels."""
+    pixels = bytearray()
+    for y in range(h):
+        pixels.append(0)
+        for x in range(w):
+            dx,dy = x+.5-w/2,y+.5-h/2
+            qx = abs(dx)-w/2+pad+r
+            qy = abs(dy)-h/2+pad+r
+            length = math.hypot(max(qx,0),max(qy,0))
+            depth = r-length
+            # The bevel bends light only near the edge. Keep the center flat.
+            if length and 0 < depth < 13:
+                bend = math.sin(math.pi*(depth/13)**.55)**2
+                u = math.copysign(max(qx,0)/length,dx)
+                v = math.copysign(max(qy,0)/length,dy)
+                pixels.extend((round(127.5+126*bend*u), round(127.5+126*bend*v), 0))
+            else:
+                pixels.extend((128,128,0))
+    png = (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))
+           +chunk(b'IDAT',zlib.compress(pixels))+chunk(b'IEND',b''))
+    return base64.b64encode(png).decode()
+
+
+def glass(w,h,pad=8,r=22):
     box = f'x="{pad}" y="{pad}" width="{w-2*pad}" height="{h-2*pad}" rx="{r}"'
-    return f'''<clipPath id="pane"><rect {box}/></clipPath>
-<g clip-path="url(#pane)">
-<linearGradient id="tint" x2="0" y2="1">
-<stop stop-color="#080510" stop-opacity=".44"/>
-<stop offset=".36" stop-color="#080510" stop-opacity=".62"/>
-<stop offset=".65" stop-color="#080510" stop-opacity=".45"/>
-<stop offset="1" stop-color="#080510" stop-opacity=".57"/>
+    # Refract the actual moving pixels at different wavelengths before placing type.
+    channels = ''
+    for c,scale,values in [('red',12,'1 0 0'),('green',16,'0 1 0'),('blue',20,'0 0 1')]:
+        a,b,d = values.split()
+        channels += f"""
+<feDisplacementMap in="soft" in2="normal" xChannelSelector="R" yChannelSelector="G" scale="{scale}"/>
+<feColorMatrix values="{a} 0 0 0 0  0 {b} 0 0 0  0 0 {d} 0 0  0 0 0 1 0" result="{c}"/>"""
+    return f'''<defs>
+<filter id="lens" x="0" y="0" width="{w}" height="{h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feGaussianBlur in="SourceGraphic" stdDeviation="1" result="soft"/>
+<feImage href="data:image/png;base64,{lens_map(w,h,pad,r)}" x="0" y="0" width="{w}" height="{h}" result="normal"/>
+{channels}
+<feComposite in="red" in2="green" operator="arithmetic" k2="1" k3="1" result="rg"/>
+<feComposite in="rg" in2="blue" operator="arithmetic" k2="1" k3="1"/>
+</filter>
+<linearGradient id="edge" x1="0" y1="0" x2="1" y2=".7">
+<stop stop-color="#a4f0ff"/><stop offset=".09" stop-color="#b796ff" stop-opacity=".68"/>
+<stop offset=".27" stop-color="#8755ee" stop-opacity=".33"/>
+<stop offset=".51" stop-color="#cd94ff" stop-opacity=".56"/>
+<stop offset=".76" stop-color="#4737ab" stop-opacity=".39"/>
+<stop offset=".93" stop-color="#86baff" stop-opacity=".7"/><stop offset="1" stop-color="#efacff"/>
 </linearGradient>
-<rect width="100%" height="100%" fill="url(#tint)"/>
-<rect {box} fill="url(#glass)" stroke="white" stroke-opacity=".1" stroke-width="7"/></g>
-<rect {box} fill="none" stroke="url(#rim)" stroke-width="1.6"/>'''
+</defs>
+<rect {box} fill="#04020d" fill-opacity=".42" stroke="#03010a" stroke-opacity=".55" stroke-width="4"/>
+<rect {box} fill="none" stroke="url(#edge)" stroke-width="1.55"/>'''
 
 
 BIO = 'Building random shit with AI. Part time student and full time gamer.'
@@ -217,7 +255,7 @@ SHORT = {'A free and open-source music project to stream music with no ads, down
 
 def card(index,date,name,r,mobile):
     w,h = (195,214) if mobile else (423,188)
-    body = glass(w,h,8,17)
+    body = glass(w,h,8,18 if mobile else 24)
     desc = ('Fork · ' if r['fork'] else '') + (SHORT.get(r['description'], r['description']) or r['language'] or 'New repository')
     if mobile:
         if r['description'] in SHORT and not r['fork']:
@@ -241,7 +279,7 @@ def card(index,date,name,r,mobile):
     for key,(x,y),stat in zip(('star','fork','clock'),stats,values):
         value = ('Last commit  ' if key=='clock' and not mobile else '')+str(stat)
         body += icon(key,x,y-12,.63)+label(x+21,y,value,14 if mobile else 13,600)
-    save('repo-flow-'+('compact-' if mobile else 'wide-')+name,w,h,body,index%4)
+    save('repo-lens-'+('compact-' if mobile else 'wide-')+name,w,h,body,index%4)
 
 
 def picture(key,alt,width=100,suffix='-mobile',compact=None):
@@ -298,7 +336,7 @@ def render(repos,languages):
         for mobile in (False,True):
             card(i,date,name,r,mobile)
         alt = f"{name} — {r['description'] or ''} · {r['stargazers_count']} stars · {r['forks_count']} forks · Last commit {date or 'none'}"
-        blocks.append(f'<a href="{HOME}/{name}">'+picture('repo-flow-wide-'+name,alt,50,compact='repo-flow-compact-'+name)+'</a>')
+        blocks.append(f'<a href="{HOME}/{name}">'+picture('repo-lens-wide-'+name,alt,50,compact='repo-lens-compact-'+name)+'</a>')
     if len(repos)%2:
         for mobile in (False,True):
             w,h = (195,214) if mobile else (423,188)
