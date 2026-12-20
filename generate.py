@@ -215,6 +215,112 @@ PAD = """<g class="float" fill="white">
 </g>"""
 
 
+SKY_STYLE = """<style>
+@media(prefers-reduced-motion:no-preference){
+.spark{animation:twinkle 3s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.3}45%{opacity:1}}
+.drift{animation:drift 5s ease-in-out infinite}
+@keyframes drift{50%{transform:translate(4px,-7px) rotate(5deg)}}
+.jet{animation:burn .38s steps(2) infinite alternate}
+@keyframes burn{to{transform:scaleY(1.35)}}
+.meteor{animation:shoot 8s linear infinite;opacity:0}
+@keyframes shoot{0%,68%{opacity:0}69%{opacity:1}82%,100%{opacity:0;transform:translate(-158px,66px)}}
+.flight{animation:fly 12s ease-in-out infinite}
+.turn{animation:turn 12s linear infinite}
+@keyframes turn{0%,48%{transform:rotate(0deg)}52%,96%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+@keyframes fly{0%,100%{transform:translateX(0)}50%{transform:translateX(TRAVELpx)}}
+}
+</style>"""
+
+# Each sprite is drawn on a tiny square grid to match the controller.
+SHIP = (
+    '.....w.....',
+    '....wpw....',
+    '...wpppw...',
+    '...wwwwl...',
+    '...wdddl...',
+    '...wdvdl...',
+    '...wdddl...',
+    '..pwwwwlp..',
+    '.ppwlllvpp.',
+    '.pvllllvvp.',
+    '.v..vvv..v.',
+)
+PLANET = (
+    '.....lllll.....',
+    '...llwwlllpv...',
+    '..lwwllppppvv..',
+    '.lwlpppppllpvv.',
+    '.lpppplllllpvv.',
+    'lppplllllpppvvv',
+    'lllllpppppvvvvv',
+    'llpppppvvvvvvvd',
+    'ppppvvvvvpppvvd',
+    'ppvvvvvpppvvvdd',
+    '.vvvppppvvvddd.',
+    '.ppppvvvvvdddd.',
+    '..vvvvvvddddd..',
+    '...vvvvddddd...',
+    '.....ddddd.....',
+)
+
+
+def sprite(rows):
+    colors = dict(w='#fffaff',l='#d5c3ff',p='#a678ff',v='#6637dd',d='#301669')
+    paths = {key:[] for key in colors}
+    for y,row in enumerate(rows):
+        for x,c in enumerate(row):
+            if c in paths:
+                paths[c].append(f'M{x} {y}h1v1h-1z')
+    return ''.join(f'<path fill="{colors[c]}" d="{"".join(path)}"/>' for c,path in paths.items())
+
+
+def rocket(x,y,size,angle):
+    return f"""<g transform="translate({x} {y}) scale({size}) rotate({angle})">
+<g transform="translate(-5.5 -5.5)">{sprite(SHIP)}
+<g transform="translate(4 11)"><g class="jet">
+<path fill="#985bff" d="M0 0h3v3H2v2H1V3H0z"/>
+<path fill="#f4ebff" d="M1 0h1v3H1z"/></g></g></g></g>"""
+
+
+def sparkle(x,y,r,i):
+    color = ['#fff','#bba0ff','#ede5ff'][i%3]
+    shape = ('M0 -1L.24 -.24 1 0 .24 .24 0 1 -.24 .24 -1 0 -.24 -.24Z'
+             if r>2 else 'M-1 -1h2v2h-2z')
+    return (f'<path class="spark" style="animation-delay:-{i*0.71%3:.2f}s" '
+            f'transform="translate({x} {y}) scale({r})" fill="{color}" d="{shape}"/>')
+
+
+def sky(mobile):
+    px,py,size = (62,56,1.8) if mobile else (539,120,3.1)
+    rx,ry = (320,49) if mobile else (435,66)
+    stars = ([(22,87,4),(39,22,1),(104,39,6),(114,75,1),(244,88,3),(277,27,1),
+              (359,76,5),(295,91,1),(19,130,1),(369,140,1),(83,201,4),(319,195,3)]
+             if mobile else
+             [(22,57,2),(93,22,5),(176,31,1),(279,21,2),(338,43,7),(393,104,1),
+              (418,171,6),(470,131,2),(502,33,5),(551,62,1),(581,171,4),(634,23,1),
+              (672,185,6),(751,33,4),(810,103,7),(786,170,1),(322,185,1),(56,181,1)])
+    body = ''.join(sparkle(x,y,r,i) for i,(x,y,r) in enumerate(stars))
+    body += f"""<g transform="translate({px} {py}) scale({size})">
+<g transform="rotate(-20)"><ellipse rx="12" ry="2.5" fill="none" stroke="#ad83ff" stroke-width="1"/></g>
+<g transform="translate(-7.5 -7.5)">{sprite(PLANET)}</g>
+<g transform="rotate(-20)"><path d="M-12 0a12 2.5 0 0 0 24 0" fill="none" stroke="#f3eaff" stroke-width="1.2"/></g></g>"""
+    body += f'<g transform="translate({rx} {ry})"><g class="drift">'+rocket(0,0,2.2 if mobile else 3,40)+'</g></g>'
+    body += f"""<g transform="translate({286 if mobile else 602} 4) scale({.68 if mobile else 1})">
+<g class="meteor" opacity="0"><path d="M0 0L68 -30L4 1Z" fill="#b697ff"/>
+<circle r="2.4" fill="white"/></g></g>"""
+    return body
+
+
+def orbit(mobile,h):
+    left,right = (139,265) if mobile else (178,685)
+    y = h-23
+    dots = ''.join(sparkle(x,y,3.5,i) for i,x in enumerate([left,right]))
+    return (SKY_STYLE.replace('TRAVEL',str(right-left-36)) + dots +
+            f'<path stroke="#b896ff" stroke-opacity=".48" stroke-dasharray="2 6" d="M{left} {y}H{right}"/>'
+            f'<g transform="translate({left+18} {y})"><g class="flight"><g class="turn">{rocket(0,0,1.45,90)}</g></g></g>')
+
+
 def hero(mobile,count):
     w,h = (390,272) if mobile else (846,260)
     x = w//2 if mobile else 48
@@ -225,6 +331,7 @@ def hero(mobile,count):
     shade = '#07040e' if mobile else 'url(#shade)'
     content += f'<rect width="100%" height="100%" fill="{shade}" opacity="{.46 if mobile else 1}"/>'
     content += f'<g transform="translate({"155 23" if mobile else "615 55"}) scale({.31 if mobile else .55})">{PAD}</g>'
+    content += sky(mobile)
     y = 126 if mobile else 94
     content += label(x,y,'Anubhav',43 if mobile else 59,800,False,anchor)
     for i,line in enumerate(['Building random shit with AI.', 'Part time student and full time gamer.']):
@@ -232,7 +339,8 @@ def hero(mobile,count):
     content += f'<rect x="0" y="{h-52}" width="100%" height="52" fill="#090612" opacity=".92"/>'
     content += label(22 if mobile else 32,h-17,'Projects',20,700)
     content += label(w-(22 if mobile else 32),h-17,f'{count:02} REPOS',12,600,True,'end')
-    save('hero-header'+('-mobile' if mobile else ''),w,h,content)
+    content += orbit(mobile,h)
+    save('hero-cosmos'+('-mobile' if mobile else ''),w,h,content)
 
 
 ICONS = {
@@ -306,15 +414,22 @@ def footer(languages,mobile):
     margin = 20 if mobile else 32
     x,y = (margin,72) if mobile else (185,48)
     content = label(margin,36 if mobile else 48,'Languages',17,700)
-    for lang in languages:
+    content += SKY_STYLE.replace("TRAVEL","0")
+    for i,lang in enumerate(languages):
         size = 32 + len(lang)*9
         if x + size > w-margin:
             x,y = margin,y+34
-        content += f'<rect x="{x}" y="{y-10}" width="7" height="7" fill="#bc96ff"/>'
+        content += sparkle(x+3,y-5,6,i)
         content += label(x+14,y,lang,15,500)
         x += size
     content += f'<path d="M{margin} 12H{w-margin}" stroke="#453358"/>'
-    save('footer'+('-mobile' if mobile else ''),w,y+28,content,3)
+    if mobile or x < w-182:
+        ox,oy = (w-158,31) if mobile else (w-178,44)
+        points = [(0,0),(29,-8),(52,4),(76,3),(96,14),(125,-4),(103,-10),(76,3)]
+        line = ' '.join(f'{ox+dx},{oy+dy}' for dx,dy in points)
+        content += f'<polyline points="{line}" stroke="#a992fa" opacity=".58" fill="none"/>'
+        content += ''.join(sparkle(ox+dx,oy+dy,4 if i%2 else 2,i) for i,(dx,dy) in enumerate(points[:-1]))
+    save('footer-cosmos'+('-mobile' if mobile else ''),w,y+28,content,3)
 
 
 def render(repos,languages):
@@ -331,7 +446,7 @@ def render(repos,languages):
         blocks.append(f'<a href="{url}">'+picture('nav-'+title,title,width)+'</a>')
     for mobile in (False,True):
         hero(mobile,len(repos))
-    blocks.append(picture('hero-header','Anubhav — '+BIO+' Projects'))
+    blocks.append(picture('hero-cosmos','Anubhav — '+BIO+' Projects'))
     for i,(date,name,r) in enumerate(repos):
         for mobile in (False,True):
             card(i,date,name,r,mobile)
@@ -346,7 +461,7 @@ def render(repos,languages):
     if languages:
         for mobile in (False,True):
             footer(languages,mobile)
-        blocks.append(picture('footer','Languages — '+', '.join(languages)))
+        blocks.append(picture('footer-cosmos','Languages — '+', '.join(languages)))
     # Adjacent inline images must not have whitespace between them.
     Path('README.md').write_text('<p align="center">'+''.join(blocks)+'</p>\n')
 
