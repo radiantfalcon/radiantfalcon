@@ -123,8 +123,10 @@ def animation(w,h,seed):
             f'style="image-rendering:pixelated" href="data:image/png;base64,{uri}"/>',lines*6*119)
 
 
-def save(key,w,h,content,seed=0,radius=26):
+def save(key,w,h,content,seed=0,radius=0):
     field,offset = animation(w,h,seed)
+    if not key.startswith('hero'):
+        field = '<g opacity=".17">'+field+'</g>'
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
 {DEFS.replace('OFFSET',str(offset))}
 <clipPath id="crop"><rect width="100%" height="100%" rx="{radius}"/></clipPath>
@@ -155,8 +157,8 @@ PAD = """<g class="float" fill="white">
 </g>"""
 
 
-def hero(mobile):
-    w,h = (390,222) if mobile else (846,204)
+def hero(mobile,count):
+    w,h = (390,272) if mobile else (846,260)
     x = w//2 if mobile else 48
     anchor = 'middle' if mobile else 'start'
     content = """<linearGradient id="shade"><stop stop-color="#07040e" stop-opacity=".58"/>
@@ -169,6 +171,9 @@ def hero(mobile):
     content += label(x,y,'Anubhav',43 if mobile else 59,800,False,anchor)
     for i,line in enumerate(['Building random shit with AI.', 'Part time student and full time gamer.']):
         content += label(x,y+30+i*22,line,16 if mobile else 17,500,False,anchor)
+    content += f'<rect x="0" y="{h-52}" width="100%" height="52" fill="#090612" opacity=".92"/>'
+    content += label(22 if mobile else 32,h-17,'Projects',20,700)
+    content += label(w-(22 if mobile else 32),h-17,f'{count:02} REPOS',12,600,True,'end')
     save('hero'+('-mobile' if mobile else ''),w,h,content)
 
 
@@ -190,56 +195,102 @@ def icon(key,x,y,scale=1):
 SHORT = {'A free and open-source music project to stream music with no ads, download playlists, and play in the background with synced lyrics. Available for Android (App/Termux) and Terminal  (Windows/Linux/macOS).': 'Ad-free music for Android and the terminal, with offline playlists and synced lyrics.', 'Desktop version of OpenTunes for Windows. Stream music with no ads, download playlists, and listen offline with synced lyrics.': 'Stream music on Windows, save playlists offline and follow synced lyrics.'}
 
 
-def card(index,date,name,r):
-    w,h = 414,180
-    body = glass(w,h,9,20)
-    title = name if len(name)<=31 else name[:30]+'…'
-    body += label(27,47,title,min(22,490/len(title)),700)
-    body += icon('arrow',369,31,.69)
+def card(index,date,name,r,mobile):
+    w,h = (195,214) if mobile else (423,188)
+    body = glass(w,h,8,17)
     desc = ('Fork · ' if r['fork'] else '') + (SHORT.get(r['description'], r['description']) or r['language'] or 'New repository')
-    for j,line in enumerate(textwrap.wrap(desc,47,max_lines=3,placeholder='…')):
-        body += label(27,73+19*j,line,14)
-    body += '<path d="M27 124H387" stroke="white" opacity=".22"/>'
-    for key,x,stat in [('star',27,r['stargazers_count']),('fork',99,r['forks_count']),('clock',192,date or '—')]:
-        value = str(stat)
-        if key=='clock':
-            value = 'Last commit  ' + value
-        body += icon(key,x,139,.63)+label(x+21,151,value,13,600)
-    save('repo-'+name,w,h,body,index%4,22)
+    if mobile:
+        if r['description'] in SHORT and not r['fork']:
+            desc = desc.replace('Ad-free music for Android and the terminal, with offline playlists and synced lyrics.', 'Ad-free music with synced lyrics on Android and in the terminal.')
+        for j,line in enumerate(textwrap.wrap(name,14,max_lines=2,placeholder='…')):
+            body += label(20,36+j*19,line,16,700)
+        body += icon('arrow',157,24,.6)
+        for j,line in enumerate(textwrap.wrap(desc,22,max_lines=4,placeholder='…')):
+            body += label(20,79+j*16,line,13)
+        body += '<path d="M20 142H175" stroke="white" opacity=".25"/>'
+        stats = [(20,164),(100,164),(20,188)]
+    else:
+        title = name if len(name)<=31 else name[:30]+'…'
+        body += label(27,46,title,min(21,490/len(title)),700)
+        body += icon('arrow',377,30,.69)
+        for j,line in enumerate(textwrap.wrap(desc,47,max_lines=3,placeholder='…')):
+            body += label(27,75+19*j,line,15)
+        body += '<path d="M27 130H396" stroke="white" opacity=".22"/>'
+        stats = [(27,157),(99,157),(193,157)]
+    values = [r['stargazers_count'],r['forks_count'],date or '—']
+    for key,(x,y),stat in zip(('star','fork','clock'),stats,values):
+        value = ('Last commit  ' if key=='clock' and not mobile else '')+str(stat)
+        body += icon(key,x,y-12,.63)+label(x+21,y,value,14 if mobile else 13,600)
+    save('repo-'+('compact-' if mobile else 'wide-')+name,w,h,body,index%4)
 
 
-def picture(key,alt):
-    return f'<picture><source media="(max-width: 640px)" srcset="assets/{key}-mobile.svg"><img width="100%" src="assets/{key}.svg" alt="{escape(alt)}"></picture>'
+def picture(key,alt,width=100,suffix='-mobile',compact=None):
+    compact = compact or key+suffix
+    return (f'<picture><source media="(max-width: 800px)" srcset="assets/{compact}.svg">'
+            f'<img align="top" width="{width}%" src="assets/{key}.svg" alt="{escape(alt)}"></picture>')
+
+
+def navigation(title,mobile,width):
+    w,h = (width*4,52) if mobile else (width*9,58)
+    content = f'<path d="M0 {h-1}H{w}" stroke="#443455"/>'
+    if not mobile:
+        x = w//2 - len(title)*4 - 13
+        content += icon(title,x,20,.75)
+        content += label(x+27,34,title,16,600)
+
+    else:
+        content += label(w//2,31,title,15,600,False,'middle')
+    save(title+('-mobile' if mobile else ''),w,h,content,2)
+
+
+def footer(languages,mobile):
+    w = 390 if mobile else 846
+    margin = 20 if mobile else 32
+    x,y = (margin,72) if mobile else (185,48)
+    content = label(margin,36 if mobile else 48,'Languages',17,700)
+    for lang in languages:
+        size = 32 + len(lang)*9
+        if x + size > w-margin:
+            x,y = margin,y+34
+        content += f'<rect x="{x}" y="{y-10}" width="7" height="7" fill="#bc96ff"/>'
+        content += label(x+14,y,lang,15,500)
+        x += size
+    content += f'<path d="M{margin} 12H{w-margin}" stroke="#453358"/>'
+    save('footer'+('-mobile' if mobile else ''),w,y+28,content,3)
 
 
 def render(repos,languages):
     ART.mkdir(exist_ok=True)
-    for pattern in ('repo-*.svg', 'lang-*.svg'):
+    for pattern in ('repo-*.svg', 'lang-*.svg','footer*.svg'):
         for file in ART.glob(pattern):
             file.unlink()
-    hero(False)
-    hero(True)
-    blocks = [picture('hero','Anubhav — '+BIO)]
-    nav = []
-    for title,url in [('Instagram','https://www.instagram.com/wdymanubhav/'),('Repositories',HOME+'?tab=repositories'),('Certifications','CERTIFICATIONS.md')]:
-        save(title,190,56,glass(190,56,4,20)+icon(title,19,17,.9)+label(50,34,title,18,700),2,22)
-        nav.append(f'<a href="{url}"><img src="assets/{title}.svg" width="121" alt="{title}"></a>')
-    blocks.append('<p align="center">'+'\n'.join(nav)+'</p>')
-    cards = []
+    blocks = []
+    for title,url,width in [('Instagram','https://www.instagram.com/wdymanubhav/',33),
+                            ('Repositories',HOME+'?tab=repositories',34),
+                            ('Certifications','CERTIFICATIONS.md',33)]:
+        for mobile in (False,True):
+            navigation(title,mobile,width)
+        blocks.append(f'<a href="{url}">'+picture(title,title,width)+'</a>')
+    for mobile in (False,True):
+        hero(mobile,len(repos))
+    blocks.append(picture('hero','Anubhav — '+BIO+' Projects'))
     for i,(date,name,r) in enumerate(repos):
-        card(i,date,name,r)
+        for mobile in (False,True):
+            card(i,date,name,r,mobile)
         alt = f"{name} — {r['description'] or ''} · {r['stargazers_count']} stars · {r['forks_count']} forks · Last commit {date or 'none'}"
-        cards.append(f'<a href="{HOME}/{name}"><img width="410" src="assets/repo-{name}.svg" alt="{escape(alt)}"></a>')
-    for start in range(0,len(cards),2):
-        blocks.append('<p align="center">'+'\n'.join(cards[start:start+2])+'</p>')
-    badges = []
-    for i,lang in enumerate(languages):
-        w = 44+len(lang)*11
-        save(f'lang-{i}',w,44,glass(w,44,3,15)+label(w//2,28,lang,17,700,False,'middle'),i,16)
-        badges.append(f'<img src="assets/lang-{i}.svg" alt="{escape(lang)}" height="25">')
-    if badges:
-        blocks.append('<p align="center">'+'\n'.join(badges)+'</p>')
-    Path('README.md').write_text('\n\n'.join(blocks)+'\n')
+        blocks.append(f'<a href="{HOME}/{name}">'+picture('repo-wide-'+name,alt,50,compact='repo-compact-'+name)+'</a>')
+    if len(repos)%2:
+        for mobile in (False,True):
+            w,h = (195,214) if mobile else (423,188)
+            save('repo-more'+('-compact' if mobile else ''),w,h,
+                 label(w//2,h//2,'All repositories ↗',16,600,False,'middle'))
+        blocks.append(f'<a href="{HOME}?tab=repositories">'+picture('repo-more','All repositories',50,'-compact')+'</a>')
+    if languages:
+        for mobile in (False,True):
+            footer(languages,mobile)
+        blocks.append(picture('footer','Languages — '+', '.join(languages)))
+    # Adjacent inline images must not have whitespace between them.
+    Path('README.md').write_text('<p align="center">'+''.join(blocks)+'</p>\n')
 
 
 if __name__ == '__main__':
