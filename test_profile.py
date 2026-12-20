@@ -47,3 +47,12 @@ class ProfileTest(unittest.TestCase):
             self.assertFalse(Path('assets/repo-wide-First.svg').exists())
             for file in Path('assets').glob('*.svg'):
                 ElementTree.parse(file)
+
+    def test_shuffle(self):
+        for i in range(100):
+            moves = generate.shuffle([('', str(i), {})])
+            self.assertEqual(len(moves[0]), 7)
+            for step in zip(*moves):
+                self.assertEqual(sorted(step), [0, 1, 2])
+            for before, after in zip(list(zip(*moves)), list(zip(*moves))[1:]):
+                self.assertEqual(sum(a != b for a,b in zip(before,after)), 2)

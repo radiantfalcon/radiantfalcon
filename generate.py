@@ -1,5 +1,6 @@
 """Regenerate the public profile with Python 3.10+."""
 import base64
+from hashlib import sha256
 import struct
 import zlib
 import json
@@ -69,9 +70,20 @@ DEFS = """
 text{font-family:Arial,Helvetica,sans-serif;fill:white}
 .m{font-family:'Courier New',monospace;font-weight:bold;letter-spacing:1px}
 @media(prefers-reduced-motion:no-preference){
-.float{animation:float 4s infinite ease-in-out}
+.float{animation:float 2.5s infinite ease-in-out}
+.beat{animation:beat 2s infinite}
+@keyframes beat{0%,38%,60%,100%{transform:translateY(0)}45%,53%{transform:translateY(-4px)}}
+.glint{animation:glint 5.5s infinite ease-in-out}
+@keyframes glint{0%,66%{transform:translateX(-170px)}100%{transform:translateX(460px)}}
+.run{animation:run 9s linear infinite}
+
+.hop{animation:hop 1.5s infinite}
+@keyframes hop{0%,42%,100%{transform:translateY(0)}67%{transform:translateY(-13px)}}
+.twinkle{animation:twinkle 1.8s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.32}}
+
 .wave{animation:wave 6.1s steps(119,end) infinite alternate}
-@keyframes float{50%{transform:translateY(-5px)}}
+@keyframes float{50%{transform:translateY(-9px)}}
 @keyframes wave{to{transform:translateY(-OFFSETpx)}}
 }
 </style>"""
@@ -157,6 +169,25 @@ PAD = """<g class="float" fill="white">
 </g>"""
 
 
+HEART = ('.ww.ww.', 'wppwppw', 'wpppppw', '.wpppw.', '..wpw..', '...w...')
+GEM = ('..w..','.wlw.','wlpvw','.wpw.','..w..')
+CAT = ('....w....w.', '....ww..ww.', '....wwwwww.', 'w...w.w.w..', 'wwwwwwwwww.', '.wwwwwwww..', '.w.ww..w...', '.w..w..w...')
+CHEST = ('..wwwwwwwww..','.wlvvvvvvvlw.','wlvpppppppvlw','wlvpppppppvlw',
+         'wwwwwlllwwwww','vpppw.k.wpppv','vpppwlllwpppv','vlvvvvvvvvvlv','wwwwwwwwwwwww')
+COLORS = dict(w='#f7f3ff',l='#c6aaff',p='#9554ff',v='#5e2cc2',k='#090416')
+
+
+def sprite(rows,x,y,size,action='',delay=0):
+    paths = {}
+    for j,row in enumerate(rows):
+        for i,c in enumerate(row):
+            if c in COLORS:
+                paths[c] = paths.get(c,'') + f'M{i} {j}h1v1h-1z'
+    art = ''.join(f'<path fill="{COLORS[c]}" d="{path}"/>' for c,path in paths.items())
+    return (f'<g transform="translate({x} {y})"><g class="{action}" style="animation-delay:{delay}s">'
+            f'<g transform="scale({size})">{art}</g></g></g>')
+
+
 def hero(mobile,count):
     w,h = (390,272) if mobile else (846,260)
     x = w//2 if mobile else 48
@@ -174,7 +205,17 @@ def hero(mobile,count):
     content += f'<rect x="0" y="{h-52}" width="100%" height="52" fill="#090612" opacity=".92"/>'
     content += label(22 if mobile else 32,h-17,'Projects',20,700)
     content += label(w-(22 if mobile else 32),h-17,f'{count:02} REPOS',12,600,True,'end')
-    save('hero-header'+('-mobile' if mobile else ''),w,h,content)
+    for i in range(3):
+        px = (293 if mobile else 313) + i*(16 if mobile else 21)
+        py = 97 if mobile else 53
+        content += sprite(HEART,px,py,1.6 if mobile else 2.2,'beat',i*.13)
+    start,end = (112,276) if mobile else (142,706)
+    content += f'<svg x="{start}" y="{h-51}" width="{end-start}" height="48" viewBox="0 0 {end-start} 48" overflow="hidden">'
+    content += '<path d="M0 41H846" stroke="#9b77ff" opacity=".43" stroke-dasharray="5 4"/>'
+    for i in range(2 if mobile else 6):
+        content += sprite(GEM,36+i*(80 if mobile else 96),14,2.25,'twinkle',i*.15)
+    content += f'<style>@keyframes run{{from{{transform:translateX(-32px)}}to{{transform:translateX({end-start}px)}}}}</style><g class="run">'+sprite(CAT,0,18,2.25,'hop')+'</g></svg>'
+    save('arcade-header' +('-mobile' if mobile else ''),w,h,content)
 
 
 ICONS = {
@@ -198,6 +239,7 @@ SHORT = {'A free and open-source music project to stream music with no ads, down
 def card(index,date,name,r,mobile):
     w,h = (195,214) if mobile else (423,188)
     body = glass(w,h,8,17)
+    body += f'<g clip-path="url(#pane)"><path class="glint" style="animation-delay:{index%3*.65}s" d="M78 0h46L46 {h}H0z" fill="white" opacity=".055"/></g>'
     desc = ('Fork · ' if r['fork'] else '') + (SHORT.get(r['description'], r['description']) or r['language'] or 'New repository')
     if mobile:
         if r['description'] in SHORT and not r['fork']:
@@ -259,9 +301,71 @@ def footer(languages,mobile):
     save('footer'+('-mobile' if mobile else ''),w,y+28,content,3)
 
 
+def shuffle(repos):
+    # Stable across scheduled refreshes, a fresh puzzle when the project list changes.
+    seed = sha256('|'.join(sorted(name for _,name,_ in repos)).encode()).digest()
+    slots = [0,1,2]
+    moves = [[0],[1],[2]]
+    previous = None
+    for n in range(6):
+        options = [pair for pair in [(0,1),(1,2),(0,2)] if pair!=previous]
+        a,b = previous = options[seed[n]%len(options)]
+        slots[a],slots[b] = slots[b],slots[a]
+        for chest in range(3):
+            moves[chest].append(slots.index(chest))
+    return moves
+
+
+def game(repos):
+    moves = shuffle(repos)
+    winner = moves[0][-1]
+    css = ['@media(prefers-reduced-motion:no-preference){']
+    board = label(210,29,'Follow the gem',19,700,False,'middle')
+    board += label(210,52,'Watch six swaps, then open a chest.',14,400,False,'middle')
+    for i,track in enumerate(moves):
+        # All three chests move together. The gem stays visible in still mode.
+        start = track[-1]*125
+        css.append(f'.c{i}{{animation:c{i} 10s linear infinite}}@keyframes c{i}{{')
+        for n,slot in enumerate(track):
+            begin = 0 if n==0 else 21+8*n
+            end = 100 if n==6 else 21+8*n
+            dx = slot*125-start
+            css.append(f'{begin}%{{transform:translate({dx}px,0)}}')
+            if end!=begin:
+                css.append(f'{end}%{{transform:translate({dx}px,0)}}')
+            if n<6:
+                diff = track[n+1]-slot
+                lift = -41 if diff>0 else 41 if diff<0 else 0
+                css.append(f'{23+n*8}%{{transform:translate({dx+diff*22}px,{lift}px)}}{27+n*8}%{{transform:translate({dx+diff*103}px,{lift}px)}}')
+        css.append('}')
+        board += f'<g class="c{i}">'+sprite(CHEST,start+59,100,4)
+        if i==0:
+            board += '<g class="prize">'+sprite(GEM,start+77,72,3)+'</g>'
+        board += '</g>'
+        board += label(85+i*125,201,'ABC'[i],16,700,True,'middle')
+    css.append('.prize{animation:hide 10s infinite}@keyframes hide{0%,16%{opacity:1}20%,100%{opacity:0}}}')
+    board += '<style>'+''.join(css)+'</style>'
+    puzzle = 'shuffle-'+''.join(str(slot) for track in moves for slot in track)
+    save(puzzle,420,216,board,3)
+    for key,win in [('loot',True),('empty',False)]:
+        body = sprite(GEM if win else CAT,30,25,5 if win else 3,'beat')
+        body += label(86,35,'+1 GEM' if win else 'You found a cat.',19,700)
+        body += label(86,58,'Perfect tracking. GG!' if win else 'It stole your turn. Try another chest.',14)
+        save(key,420,84,body,2)
+    choices = []
+    for i,key in enumerate('ABC'):
+        win = i==winner
+        result = 'loot' if win else 'empty'
+        alt = 'You found the gem!' if win else 'A cat! Try another chest.'
+        choices.append(f'<details><summary>Open chest {key}</summary>\n\n<picture><img width="420" src="assets/{result}.svg" alt="{alt}"></picture>\n\n</details>')
+    return ('<details>\n<summary><strong>🎮 Play Gem Shuffle</strong> · 10-second loop</summary>\n\n'
+            f'<picture><img width="420" src="assets/{puzzle}.svg" alt="Follow the gem through six chest swaps. The puzzle repeats every ten seconds."></picture>\n\n'
+            +'\n\n'.join(choices)+'\n\n</details>\n')
+
+
 def render(repos,languages):
     ART.mkdir(exist_ok=True)
-    for pattern in ('repo-*.svg', 'lang-*.svg','footer*.svg'):
+    for pattern in ('repo-*.svg', 'lang-*.svg','footer*.svg','shuffle*.svg'):
         for file in ART.glob(pattern):
             file.unlink()
     blocks = []
@@ -273,7 +377,7 @@ def render(repos,languages):
         blocks.append(f'<a href="{url}">'+picture('nav-'+title,title,width)+'</a>')
     for mobile in (False,True):
         hero(mobile,len(repos))
-    blocks.append(picture('hero-header','Anubhav — '+BIO+' Projects'))
+    blocks.append(picture('arcade-header','Anubhav — '+BIO+' Projects'))
     for i,(date,name,r) in enumerate(repos):
         for mobile in (False,True):
             card(i,date,name,r,mobile)
@@ -290,7 +394,7 @@ def render(repos,languages):
             footer(languages,mobile)
         blocks.append(picture('footer','Languages — '+', '.join(languages)))
     # Adjacent inline images must not have whitespace between them.
-    Path('README.md').write_text('<p align="center">'+''.join(blocks)+'</p>\n')
+    Path('README.md').write_text('<p align="center">'+''.join(blocks)+'</p>\n\n'+game(repos))
 
 
 if __name__ == '__main__':
