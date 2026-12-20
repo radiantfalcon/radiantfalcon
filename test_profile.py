@@ -33,8 +33,8 @@ class ProfileTest(unittest.TestCase):
             self.assertNotIn('Blocked', readme.read_text())
             self.assertNotIn('Java', readme.read_text())
             self.assertNotIn('NSIS', readme.read_text())
-            self.assertTrue(Path('assets/repo-wide-First.svg').exists())
-            self.assertIn('assets/repo-compact-First.svg', readme.read_text())
+            self.assertTrue(Path('assets/repo-flow-wide-First.svg').exists())
+            self.assertIn('assets/repo-flow-compact-First.svg', readme.read_text())
             self.assertIn('href="CERTIFICATIONS.md"', readme.read_text())
             projects.remove('First')
             projects.append('Empty')
@@ -44,6 +44,6 @@ class ProfileTest(unittest.TestCase):
             self.assertIn('Empty', readme.read_text())
             self.assertIn('Rust', readme.read_text())
             self.assertNotIn('Python', readme.read_text())
-            self.assertFalse(Path('assets/repo-wide-First.svg').exists())
+            self.assertFalse(Path('assets/repo-flow-wide-First.svg').exists())
             for file in Path('assets').glob('*.svg'):
                 ElementTree.parse(file)

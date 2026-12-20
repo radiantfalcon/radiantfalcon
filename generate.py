@@ -105,11 +105,16 @@ def chunk(tag,data):
 
 
 @cache
-def animation(w,h,seed):
+def animation(w,h,seed,paired=False):
     palette,rows = frames()
     cols,lines = min(133,(w+5)//6), (h+5)//6
     x = (seed*53)%(134-cols)
     y = (seed*7)%(73-lines)
+    if paired:
+        # Adjacent windows into one frame, sharing the cell at the midpoint.
+        cols = 33 if w == 195 else 67
+        x = (seed % 2) * (cols-1)
+        y = (seed // 2) * 9
     pixels = bytearray()
     for frame in range(120):
         for row in range(lines):
@@ -119,16 +124,26 @@ def animation(w,h,seed):
     png = (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',cols,lines*120,8,3,0,0,0))
            +chunk(b'PLTE',palette)+chunk(b'IDAT',zlib.compress(pixels))+chunk(b'IEND',b''))
     uri = base64.b64encode(png).decode()
-    return (f'<image class="wave" width="{w}" height="{lines*720}" preserveAspectRatio="none" '
+    width = w * cols / (cols-.5) if paired else w
+    left = w-width if paired and seed%2 else 0
+    position = f' x="{left}"' if left else ""
+    return (f'<image class="wave"{position} width="{width}" height="{lines*720}" preserveAspectRatio="none" '
             f'style="image-rendering:pixelated" href="data:image/png;base64,{uri}"/>',lines*6*119)
 
 
 def save(key,w,h,content,seed=0,radius=0):
-    field,offset = animation(w,h,seed)
-    if not key.startswith('hero'):
+    paired = key.startswith('repo-')
+    field,offset = animation(w,h,seed,paired)
+    defs = DEFS.replace('OFFSET',str(offset))
+    if paired:
+        # Preserve the grid phase across the two independently clickable images.
+        if seed%2:
+            defs = defs.replace('id="grid"', 'id="grid" x="-3"')
+        defs += '<style>text{text-shadow:0 1px 3px #07040e,0 0 5px #07040e}</style>'
+    elif not key.startswith('hero'):
         field = '<g opacity=".17">'+field+'</g>'
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
-{DEFS.replace('OFFSET',str(offset))}
+{defs}
 <clipPath id="crop"><rect width="100%" height="100%" rx="{radius}"/></clipPath>
 <g clip-path="url(#crop)">
 <rect width="100%" height="100%" fill="#07040e"/>
@@ -141,8 +156,13 @@ def glass(w,h,pad=14,r=26):
     box = f'x="{pad}" y="{pad}" width="{w-2*pad}" height="{h-2*pad}" rx="{r}"'
     return f'''<clipPath id="pane"><rect {box}/></clipPath>
 <g clip-path="url(#pane)">
-<rect width="100%" height="100%" fill="#090810" opacity=".74"/>
-<path d="M{w*.52} {h+55} Q{w*.65} 0 {w} 8" stroke="#9771ff" stroke-width="90" fill="none" opacity=".19" filter="url(#blur)"/>
+<linearGradient id="tint" x2="0" y2="1">
+<stop stop-color="#080510" stop-opacity=".44"/>
+<stop offset=".36" stop-color="#080510" stop-opacity=".62"/>
+<stop offset=".65" stop-color="#080510" stop-opacity=".45"/>
+<stop offset="1" stop-color="#080510" stop-opacity=".57"/>
+</linearGradient>
+<rect width="100%" height="100%" fill="url(#tint)"/>
 <rect {box} fill="url(#glass)" stroke="white" stroke-opacity=".1" stroke-width="7"/></g>
 <rect {box} fill="none" stroke="url(#rim)" stroke-width="1.6"/>'''
 
@@ -221,7 +241,7 @@ def card(index,date,name,r,mobile):
     for key,(x,y),stat in zip(('star','fork','clock'),stats,values):
         value = ('Last commit  ' if key=='clock' and not mobile else '')+str(stat)
         body += icon(key,x,y-12,.63)+label(x+21,y,value,14 if mobile else 13,600)
-    save('repo-'+('compact-' if mobile else 'wide-')+name,w,h,body,index%4)
+    save('repo-flow-'+('compact-' if mobile else 'wide-')+name,w,h,body,index%4)
 
 
 def picture(key,alt,width=100,suffix='-mobile',compact=None):
@@ -278,12 +298,12 @@ def render(repos,languages):
         for mobile in (False,True):
             card(i,date,name,r,mobile)
         alt = f"{name} — {r['description'] or ''} · {r['stargazers_count']} stars · {r['forks_count']} forks · Last commit {date or 'none'}"
-        blocks.append(f'<a href="{HOME}/{name}">'+picture('repo-wide-'+name,alt,50,compact='repo-compact-'+name)+'</a>')
+        blocks.append(f'<a href="{HOME}/{name}">'+picture('repo-flow-wide-'+name,alt,50,compact='repo-flow-compact-'+name)+'</a>')
     if len(repos)%2:
         for mobile in (False,True):
             w,h = (195,214) if mobile else (423,188)
             save('repo-more'+('-compact' if mobile else ''),w,h,
-                 label(w//2,h//2,'All repositories ↗',16,600,False,'middle'))
+                 label(w//2,h//2,'All repositories ↗',16,600,False,'middle'),len(repos)%4)
         blocks.append(f'<a href="{HOME}?tab=repositories">'+picture('repo-more','All repositories',50,'-compact')+'</a>')
     if languages:
         for mobile in (False,True):
