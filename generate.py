@@ -5,7 +5,7 @@ import random
 import struct
 import zlib
 import json
-from functools import cache
+from waves import FRAMES, field, palette
 import os
 import textwrap
 from html import escape
@@ -67,7 +67,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:white}
 .m{font-family:'Courier New',monospace;font-weight:bold;letter-spacing:1px}
 @media(prefers-reduced-motion:no-preference){
 .float{animation:float 4s infinite ease-in-out}
-.wave{animation:wave 6.1s steps(119,end) infinite alternate}
+.wave{animation:wave 8s steps(COUNT,end) infinite}
 @keyframes float{50%{transform:translateY(-5px)}}
 @keyframes wave{to{transform:translateY(-OFFSETpx)}}
 }
@@ -78,54 +78,27 @@ def label(x,y,s,size=18,bold=400,mono=False,anchor='start'):
     return f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{bold}" text-anchor="{anchor}" class="{"m" if mono else ""}">{escape(str(s))}</text>'
 
 
-@cache
-def frames():
-    # Indexed, unfiltered PNG. One pixel per cell sampled from the
-    # Violet Blocks preview at https://www.nesdesign.co/shaders/ascii-010
-    png = Path(__file__).with_name('violet.png').read_bytes()
-    pos, data = 8, bytearray()
-    while pos < len(png):
-        n, tag = struct.unpack_from('>I4s',png,pos)
-        payload = png[pos+8:pos+8+n]
-        if tag == b'PLTE':
-            palette = payload
-        if tag == b'IDAT':
-            data.extend(payload)
-        pos += n+12
-    rows = zlib.decompress(data)
-    assert len(rows)==134*72*120 and not any(rows[::134])
-    return palette,rows
-
-
 def chunk(tag,data):
     return struct.pack('>I',len(data))+tag+data+struct.pack('>I',zlib.crc32(tag+data))
 
 
 def animation(w,h,x,y,viewport):
     # Sample in page coordinates, including partial cells at clickable joins.
-    palette,rows = frames()
     left,top = int(x//6),y//6
     cols = math.ceil((x+w)/6)-left
     lines = (y+h+5)//6-top
     pixels = bytearray()
-    # Reflect the sample past the bottom instead of restarting each panel.
-    lookup = []
-    for v in range(top,top+lines):
-        sy = 71-abs(v%142-71)
-        sx = (133-viewport//6)//2 + left + round(8*math.sin(v/22))
-        lookup.append([sy*134+1+132-abs((sx+u)%264-132) for u in range(cols)])
-    for frame in range(120):
-        base = frame*72*134
-        for line in lookup:
+    for frame in field(left,top,cols,lines,viewport):
+        for i in range(0,len(frame),cols):
             pixels.append(0)
-            pixels.extend(rows[base+i] for i in line)
-    png = (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',cols,lines*120,8,3,0,0,0))
-           +chunk(b'PLTE',palette)+chunk(b'IDAT',zlib.compress(pixels))+chunk(b'IEND',b''))
+            pixels.extend(frame[i:i+cols])
+    png = (b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',cols,lines*FRAMES,8,3,0,0,0))
+           +chunk(b'PLTE',palette())+chunk(b'IDAT',zlib.compress(pixels))+chunk(b'IEND',b''))
     uri = base64.b64encode(png).decode()
     dx,dy = left*6-x,top*6-y
-    return (f'<image class="wave" x="{dx}" y="{dy}" width="{cols*6}" height="{lines*720}" '
+    return (f'<image class="wave" x="{dx}" y="{dy}" width="{cols*6}" height="{lines*6*FRAMES}" '
             f'preserveAspectRatio="none" style="image-rendering:pixelated" href="data:image/png;base64,{uri}"/>',
-            lines*6*119,dx,dy)
+            lines*6*FRAMES,dx,dy)
 
 
 def save(key,w,h,content,mobile,percent=100):
@@ -135,7 +108,7 @@ def save(key,w,h,content,mobile,percent=100):
     assert start+percent <= 100
     cursor[viewport] = (0,y+h) if start+percent==100 else (start+percent,y)
     field,offset,dx,dy = animation(w,h,x,y,viewport)
-    defs = DEFS.replace('OFFSET',str(offset)).replace('id="grid"',f'id="grid" x="{dx}" y="{dy}"')
+    defs = DEFS.replace('COUNT',str(FRAMES)).replace('OFFSET',str(offset)).replace('id="grid"',f'id="grid" x="{dx}" y="{dy}"')
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" preserveAspectRatio="none">
 {defs}
 <rect width="100%" height="100%" fill="#07050d"/>
