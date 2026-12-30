@@ -9,6 +9,23 @@ import generate
 
 
 class ProfileTest(unittest.TestCase):
+    def test_minimal_profile(self):
+        repo = dict(description="Music player", language="Rust", fork=False,
+                    stargazers_count=3, forks_count=0)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(generate, "ART", Path(tmp)):
+            for mobile, layout, stars in [(False, "wide", 3), (True, "compact", 2)]:
+                generate.cursor[390 if mobile else 846] = (0, 0)
+                generate.hero(mobile, 1, "sample")
+                generate.card("2026-12-30", "Music", repo, mobile)
+                card = (Path(tmp) / f"repo-stellar-{layout}-Music.svg").read_text()
+                self.assertEqual(card.count('class="spark"'), stars)
+                self.assertNotIn("<filter", card)
+                self.assertIn('class="wave"', card)
+                hero = (Path(tmp) / ("hero-stellar-mobile.svg" if mobile else "hero-stellar.svg")).read_text()
+                self.assertIn(generate.PAD, hero)
+                self.assertIn(generate.sprite(generate.PLANET), hero)
+                self.assertIn('class="jet"', hero)
+
     def test_refresh(self):
         projects = ['radiantfalcon', 'First', 'Blocked', 'Fork']
         data = {'Python': 400, 'NSIS': 50}
