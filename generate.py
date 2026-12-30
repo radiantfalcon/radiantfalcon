@@ -145,7 +145,7 @@ def save(key,w,h,content,mobile,percent=100):
 
 
 def panel(w,h):
-    return f'<rect x="7" y="6" width="{w-14}" height="{h-12}" rx="15" fill="#030207" fill-opacity=".64"/>'
+    return f'<rect x="9" y="9" width="{w-18}" height="{h-18}" rx="15" fill="#030207" fill-opacity=".64"/>'
 
 
 BIO = 'Building random shit with AI. Part time student and full time gamer.'
@@ -226,16 +226,17 @@ def rocket(x,y,size,angle):
 
 def sparkle(x,y,r,i):
     color = ['#fff','#bba0ff','#ede5ff'][i%3]
-    shape = ('M0 -1L.24 -.24 1 0 .24 .24 0 1 -.24 .24 -1 0 -.24 -.24Z'
-             if r>2 else 'M-1 -1h2v2h-2z')
+    # Curved shoulders keep even the faintest twinkles visibly pointed.
+    shape = 'M0 -1Q.12 -.15 .86 0Q.12 .15 0 1Q-.12 .15 -.86 0Q-.12 -.15 0 -1Z'
+    r = max(5,r)
     return (f'<path class="spark" style="animation-delay:-{i*0.71%3:.2f}s" '
             f'transform="translate({x} {y}) scale({r})" fill="{color}" d="{shape}"/>')
 
 
 def accents(seed,w,mobile):
     rng = random.Random(seed)
-    points = [(w-25,83),(w-33,112)] if mobile else [(w-62,65),(w-36,94),(w-80,113)]
-    return ''.join(sparkle(x+rng.randint(-3,3),y,2.8 if i==0 else 1,rng.randrange(99))
+    points = [(w-27,63),(w-23,156)] if mobile else [(w-70,76),(w-40,110),(w-92,131)]
+    return ''.join(sparkle(x+rng.randint(-3,3),y,7 if i==0 else 5,rng.randrange(99))
                    for i,(x,y) in enumerate(points))
 
 
@@ -255,7 +256,7 @@ def sky(mobile,rng):
 
 def orbit(mobile,h):
     left,right = (139,265) if mobile else (178,685)
-    y = h-23
+    y = h-29
     dots = ''.join(sparkle(x,y,3.5,i) for i,x in enumerate([left,right]))
     return (SKY_STYLE.replace('TRAVEL',str(right-left-36)) + dots +
             f'<path stroke="#b896ff" stroke-opacity=".48" stroke-dasharray="2 6" d="M{left} {y}H{right}"/>'
@@ -263,7 +264,7 @@ def orbit(mobile,h):
 
 
 def hero(mobile,count,seed):
-    w,h = (390,272) if mobile else (846,260)
+    w,h = (390,316) if mobile else (846,306)
     x = w//2 if mobile else 48
     anchor = 'middle' if mobile else 'start'
     content = """<linearGradient id="shade"><stop stop-color="#07040e" stop-opacity=".84"/>
@@ -271,15 +272,16 @@ def hero(mobile,count,seed):
     <stop offset="1" stop-color="#07040e" stop-opacity="0"/></linearGradient>"""
     shade = '#07040e' if mobile else 'url(#shade)'
     content += f'<rect width="100%" height="100%" fill="{shade}" opacity="{.72 if mobile else 1}"/>'
+    content += '<g transform="translate(0 15)">'
     content += f'<g transform="translate({"155 23" if mobile else "615 55"}) scale({.31 if mobile else .55})">{PAD}</g>'
-    content += sky(mobile,random.Random(seed))
-    y = 126 if mobile else 94
+    content += sky(mobile,random.Random(seed)) + "</g>"
+    y = 148 if mobile else 108
     content += label(x,y,'Anubhav',43 if mobile else 59,800,False,anchor)
     for i,line in enumerate(['Building random shit with AI.', 'Part time student and full time gamer.']):
-        content += label(x,y+30+i*22,line,16 if mobile else 17,500,False,anchor)
-    content += f'<rect x="0" y="{h-52}" width="100%" height="52" fill="#090612" opacity=".58"/>'
-    content += label(22 if mobile else 32,h-17,'Projects',20,700)
-    content += label(w-(22 if mobile else 32),h-17,f'{count:02} REPOS',12,600,True,'end')
+        content += label(x,y+36+i*25,line,16 if mobile else 17,500,False,anchor)
+    content += f'<rect x="0" y="{h-64}" width="100%" height="64" fill="#090612" opacity=".58"/>'
+    content += label(22 if mobile else 32,h-23,'Projects',20,700)
+    content += label(w-(22 if mobile else 32),h-23,f'{count:02} REPOS',12,600,True,'end')
     content += orbit(mobile,h)
     save('hero-stellar'+('-mobile' if mobile else ''),w,h,content,mobile)
 
@@ -303,7 +305,7 @@ SHORT = {'A free and open-source music project to stream music with no ads, down
 
 
 def card(date,name,r,mobile):
-    w,h = (195,214) if mobile else (423,188)
+    w,h = (195,256) if mobile else (423,226)
     body = panel(w,h) + SKY_STYLE.replace("TRAVEL","0")
     body += accents(name+date,w,mobile)
     desc = ('Fork · ' if r['fork'] else '') + (SHORT.get(r['description'], r['description']) or r['language'] or 'New repository')
@@ -311,20 +313,20 @@ def card(date,name,r,mobile):
         if r['description'] in SHORT and not r['fork']:
             desc = desc.replace('Ad-free music for Android and the terminal, with offline playlists and synced lyrics.', 'Ad-free music with synced lyrics on Android and in the terminal.')
         for j,line in enumerate(textwrap.wrap(name,12,max_lines=2,placeholder='…')):
-            body += label(20,36+j*19,line,16,700)
-        body += icon('arrow',157,24,.6)
+            body += label(22,43+j*21,line,16,700)
+        body += icon('arrow',157,31,.6)
         for j,line in enumerate(textwrap.wrap(desc,21,max_lines=4,placeholder='…')):
-            body += label(20,79+j*16,line,13)
-        body += '<path d="M20 142H175" stroke="white" opacity=".14"/>'
-        stats = [(20,164),(100,164),(20,188)]
+            body += label(22,92+j*19,line,13)
+        body += '<path d="M22 169H173" stroke="white" opacity=".14"/>'
+        stats = [(22,195),(104,195),(22,224)]
     else:
         title = name if len(name)<=31 else name[:30]+'…'
-        body += label(27,46,title,min(21,490/len(title)),700)
-        body += icon('arrow',377,30,.69)
+        body += label(33,55,title,min(21,490/len(title)),700)
+        body += icon('arrow',370,39,.69)
         for j,line in enumerate(textwrap.wrap(desc,36,max_lines=3,placeholder='…')):
-            body += label(27,75+19*j,line,15)
-        body += '<path d="M27 130H396" stroke="white" opacity=".14"/>'
-        stats = [(27,157),(99,157),(193,157)]
+            body += label(33,91+22*j,line,15)
+        body += '<path d="M33 158H390" stroke="white" opacity=".14"/>'
+        stats = [(33,190),(107,190),(194,190)]
     values = [r['stargazers_count'],r['forks_count'],date or '—']
     for key,(x,y),stat in zip(('star','fork','clock'),stats,values):
         value = ('Last commit  ' if key=='clock' and not mobile else '')+str(stat)
@@ -339,30 +341,30 @@ def picture(key,alt,width=100,suffix='-mobile',compact=None):
 
 
 def navigation(title,mobile,width):
-    w,h = (390 if mobile else 846)*width/100, 48 if mobile else 54
+    w,h = (390 if mobile else 846)*width/100, 58 if mobile else 64
     content = f'<rect width="{w}" height="{h}" fill="black" opacity=".62"/>'
     if mobile:
-        content += label(w/2,29,title,14,600,False,'middle')
+        content += label(w/2,34,title,14,600,False,'middle')
     else:
         x = w/2 - len(title)*4 - 13
-        content += icon(title,x,18,.75)
-        content += label(x+27,32,title,16,600)
+        content += icon(title,x,23,.75)
+        content += label(x+27,37,title,16,600)
     save('nav-stellar-'+title+('-mobile' if mobile else ''),w,h,content,mobile,width)
 
 
 def footer(languages,mobile):
     w = 390 if mobile else 846
-    margin = 21 if mobile else 28
-    x,y = (margin,72) if mobile else (169,46)
-    content = label(margin,40 if mobile else 46,'Languages',17,700)
+    margin = 23 if mobile else 33
+    x,y = (margin,84) if mobile else (176,54)
+    content = label(margin,46 if mobile else 54,'Languages',17,700)
     for lang in languages:
         size = 32 + len(lang)*9
         if x + size > w-margin:
-            x,y = margin,y+30
+            x,y = margin,y+34
         content += f'<circle cx="{x+3}" cy="{y-5}" r="3" fill="#ba9aff"/>'
         content += label(x+14,y,lang,15,500)
         x += size
-    h = y+32
+    h = y+41
     save('footer-lunar'+('-mobile' if mobile else ''),w,h,panel(w,h)+content,mobile)
 
 
@@ -394,7 +396,7 @@ def render(repos,languages):
         blocks.append(f'<a href="{HOME}/{name}">'+picture('repo-stellar-wide-'+name,alt,50,compact='repo-stellar-compact-'+name)+'</a>')
     if len(repos)%2:
         for mobile in (False,True):
-            w,h = (195,214) if mobile else (423,188)
+            w,h = (195,256) if mobile else (423,226)
             save('repo-more'+('-compact' if mobile else ''),w,h,
                  panel(w,h) + label(w//2,h//2+6,'All repositories ↗',16,600,False,'middle'),mobile,50)
         blocks.append(f'<a href="{HOME}?tab=repositories">'+picture('repo-more','All repositories',50,'-compact')+'</a>')
